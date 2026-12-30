@@ -175,7 +175,16 @@ function makeCar(id,cfg,withDecal=true,qual=true){
 }
 FORMAS.a3={...FORMAS.gol,L:4.15,W:1.74,ee:2.55,R:.31};FORMAS.kadett={...FORMAS.gol,L:4,W:1.68,ee:2.52,R:.29};FORMAS.saveiro={...FORMAS.gol,L:4.3,W:1.66,ee:2.67,R:.29};
 // Royale: perua da mesma base do Santana (teto até a traseira)
-FORMAS.royale={...FORMAS.santana,L:4.6,ft:0,cab:{...FORMAS.santana.cab,c1:-1.86,c0:-2.2,H:1.44},vid:{...FORMAS.santana.vid,b:[-.25,-1.05]},det(k){const t=k.texto;k.texto=(a,...r)=>t(/santana/i.test(a)?'ROYALE':/^(mi|2\.0|2000)/i.test(a)?'GHIA':a,...r);FORMAS.santana.det.call(this,k)}};
+FORMAS.royale={...FORMAS.santana,L:4.6,ft:0,cab:{...FORMAS.santana.cab,c1:-1.86,c0:-2.2,H:1.44},vid:{...FORMAS.santana.vid,b:[-.25,-1.05]},
+ // frente e traseira de Ford (referência visual: Versailles 93), perua de duas portas
+ det(k){const M=k.M,oval=mat(0x123a8c),az=(fn,x,y)=>{fn([x-.062,y-.026,x+.062,y+.026],M.cromo,{off:.014,k:1,n:[12,8],um:1});fn([x-.055,y-.02,x+.055,y+.02],oval,{off:.019,k:1,n:[12,8],um:1})};
+  k.f([[-.4,.59],[.4,.59],[.36,.645],[-.36,.645]],M.preto,{off:.006,n:[12,2]});k.f([-.385,.612,.385,.622],M.plast,{off:.014,th:1,n:[12,1]});az(k.f,0,.69);
+  k.f([[.42,.575],[.7,.575],[.7,.715],[.4,.69]],k.mats.farol,{off:.01,th:1,n:[7,4]});k.f([[.705,.575],[.86,.58],[.83,.725],[.705,.715]],M.ambar,{off:.009,th:1,n:[7,3]});
+  k.parachoque(1,.24,.545,M.plast,{off:.055,nv:5});k.parachoque(1,.5,.515,M.cromo,{off:.06});k.f([-.5,.27,.5,.34],M.grade,{off:.062,n:[12,2]});k.farol(.6,.33,.045,{m:M.preto,off:.062,dom:.01});k.f([-.2,.375,.2,.475],M.placa,{off:.066,um:1});
+  k.parachoque(-1,.25,.57,M.plast,{off:.06,nv:5});k.parachoque(-1,.525,.54,M.cromo,{off:.065});
+  k.t([.66,.62,.88,.88],k.mats.lant,{off:.012,th:1,n:[7,5]});k.t([.66,.8,.88,.88],M.ambar,{off:.017,n:[7,1]});k.t([.66,.7,.88,.74],M.branca,{off:.017,n:[7,1]});k.t([-.2,.66,.2,.78],M.placa,{off:.012,um:1});az(k.t,0,.86);
+  k.l([-1.95,.5,1.9,.56],M.plast,{off:.014,th:1,n:[44,1]});
+  k.lin([[1.0,.86],[1.01,.6],[.98,.24]]);k.lin([[-.25,.9],[-.25,.24]]);k.lin([[.98,.24],[-.25,.24]]);k.macaneta(-.06,.8);k.retrovisor(.8,1.02,M.plast);k.escape(.5,.23);k.texto('ROYALE',.52,.92,.2);k.texto('GHIA',-.52,.92,.13)}};
 Object.assign(RODA_ORIG,{a3:'cinco',kadett:'cinco',saveiro:'orbital',royale:'multi'});if(!RIMS.some(r=>r[0]==='orbital'))RODA_ORIG.saveiro=RODA_ORIG.gol;
 FORMAS.e30={...FORMAS.m3,L:4.36,W:1.74,ee:2.59,fo:.77,R:.312};RODA_ORIG.e30='multi';
 CARS.forEach(c=>{const f=FORMAS[c.id];c.L=f.L;c.W=f.W});
