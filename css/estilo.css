@@ -94,11 +94,11 @@ kbd{background:#2a3242;border-radius:4px;padding:1px 7px;font-family:inherit}
  #menu{gap:5px}#menu h1{font-size:40px}#menu p{display:none}#menu button{font-size:15px;padding:6px 14px}
  #map{width:96px;height:96px}
 }
-#dash.digital{width:min(330px,80vw)}
+#dash.digital{width:min(430px,80vw)}
 @media (pointer:fine) and (min-width:700px){#dash.digital{left:auto;right:calc(12px + var(--sr));transform:none}}
-@media (pointer:coarse){#dash.digital{width:min(230px,34vw)}}
-@media (pointer:coarse) and (orientation:portrait){#dash.digital{width:min(190px,50vw)}}
-@media (max-height:500px) and (orientation:landscape){#dash.digital{width:min(200px,30vw)}}
+@media (pointer:coarse){#dash.digital{width:min(245px,34vw)}}
+@media (pointer:coarse) and (orientation:portrait){#dash.digital{width:min(215px,54vw)}}
+@media (max-height:500px) and (orientation:landscape){#dash.digital{width:min(215px,30vw)}}
 
 /* multiplayer */
 #nomes{position:fixed;inset:0;pointer-events:none;overflow:hidden}

@@ -44,6 +44,17 @@ function turboStep(dt,gas,launch){ // enche a turbina e solta o espirro ao alivi
  if(wasLoad&&!load&&P.boost>.2)sfx.bov(phys.bov,P.boost);
  wasLoad=load;P.boost+=(target-P.boost)*Math.min(1,dt*(target>P.boost?phys.rapida:9));sfx.turbo(P.boost);
 }
+let camPuxa=0,riscoM=null;
+/* poeira que passa pelo carro: dá referência de movimento perto da câmera, cada grão vira um risco do tamanho do que andou em 1/50 s */
+function riscos(dt,v){
+ const N=260;if(!riscoM){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));riscoM=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false}));riscoM.frustumCulled=false;riscoM.g=Array.from({length:N},()=>[1e9,0,0]);world.add(riscoM)}
+ if(riscoM.parent!==world)world.add(riscoM);
+ const op=Math.max(0,Math.min(.5,(v-13)/55));riscoM.visible=op>.01;riscoM.material.opacity=op;if(!riscoM.visible)return;
+ const a=riscoM.geometry.attributes.position,A=a.array,c=camera.position,s=v||1,ux=P.vx/s,uz=P.vz/s;
+ for(let i=0;i<N;i++){const p=riscoM.g[i];let dx=p[0]-c.x,dz=p[2]-c.z,f=dx*ux+dz*uz;
+  if(f<-2||f>75||Math.abs(dx*uz-dz*ux)>16){const longeF=p[0]>1e8?Math.random()*70:50+Math.random()*25,l=(Math.random()<.5?-1:1)*(1.6+Math.random()*12);p[0]=c.x+ux*longeF+uz*l;p[2]=c.z+uz*longeF-ux*l;p[1]=alt(p[0],p[2])+.08+Math.random()**2*3.2}
+  A[i*6]=p[0];A[i*6+1]=p[1];A[i*6+2]=p[2];A[i*6+3]=p[0]+P.vx*.035;A[i*6+4]=p[1];A[i*6+5]=p[2]+P.vz*.035}
+ a.needsUpdate=true}
 const naRua=(x,z)=>SC.on?SC.rua(x,z):ALL.some(v=>Math.abs(x-v)<halfW(v)+4.2||Math.abs(z-v)<halfW(v)+4.2);
 const buzina=()=>{sfx.beep(false);Rede.on&&Rede.fala('📯')};
 function step(dt){
@@ -60,7 +71,8 @@ function step(dt){
   if(two){popT-=dt;if(popT<=0){sfx.pop();popT=.06+Math.random()*.09;P.flame=.055+Math.random()*.04}}
   P.vx=P.vz=P.vf=P.r=0;P.w=[0,0,0,0];P.sk=[0,0,0,0];P.gas=gas;P.brk=false;P.spin=0;P.slip=0;P.pronto=two;sfx.engine(true,P.rpm,P.corte>0?0:gas,spec,P.corte>0);sfx.skid(0);return}
  if(auto&&!hand&&Math.abs(P.beta||0)<.5){const m=cambioAuto(P,phys,gas,dt);if(m>0)sfx.shift()}
- const inp={gas,brk,hand,dir,assist:S.set.ass,auto,piso:naRua(P.x,P.z)?1:.62};
+ const inp={gas,brk,hand,dir,assist:S.set.ass,auto,piso:.62};P.pedra=false;if(naRua(P.x,P.z)){P.pedra=SC.on&&SC.pedra(P.x,P.z);inp.piso=P.pedra?.87:1;if(P.pedra)inp.rug=.0085} // paralelepípedo: menos aderência e mais trepidação
+ sfx.vento(Math.abs(P.vf),P.pedra?1:inp.piso<1?.7:0);
  relevoAntes();const n=Math.max(1,Math.ceil(dt*300)),h=dt/n;let limAnt=P.corte>0;for(let i=0;i<n;i++)dinamica(P,phys,inp,h);relevoDepois(dt);
  Desgaste.passo(dt,gas);
  if(P.corte>0&&!limAnt){sfx.pop();if(phys.ft)P.flame=.05}
@@ -68,7 +80,7 @@ function step(dt){
  P.odo=(P.odo||0)+Math.abs(P.vf)*dt;collide(dt);
  // efeitos
  const sk=P.sk,tr=spec.fwd?Math.max(sk[0],sk[1]):Math.max(sk[2],sk[3]);P.spin=Math.max(0,P.maxK-.18)*tr*1.6;
- P.skid=Math.max(...sk);sfx.skid(inp.piso<1?0:Math.min(1,P.skid*1.5));
+ P.skid=Math.max(...sk);sfx.skid(inp.piso<.8?0:Math.min(1,P.skid*1.5));
  const sv=Math.abs(P.vf),braking=brk>.1&&sv>.3;if(braking&&!wasBrake&&sv>8)sfx.brake();wasBrake=braking;
  sfx.engine(true,Math.max(700,P.rpm),P.corte>0?0:gas*(P.cut>0?.2:1),spec,P.corte>0);
  P.gas=gas;P.brk=braking||brk>.5;
@@ -379,7 +391,7 @@ function updateCamera(dt){
   car.updateMatrixWorld();const z=(U.zf||1.25)+.75,noite=S.set.time==='noite';farolLuz.position.set(0,1.9,z+.2).applyMatrix4(car.matrixWorld);farolLuz.target.position.set(0,-.4,z+19).applyMatrix4(car.matrixWorld);farolLuz.intensity=S.set.time==='dia'?0:noite?7:2.4}
  let d=camPos===null?0:Math.atan2(Math.sin(P.h-camH),Math.cos(P.h-camH));
  camH=camPos===null?P.h:camH+d*Math.min(1,dt*5);camPos=true;
- const mode=S.set.cam,back=mode===1?12:7,up=mode===1?5.2:2.6,portrait=camera.aspect<1;
+ const mode=S.set.cam,vv=Math.abs(P.vf||0),puxa=Math.max(-.9,Math.min(1.1,(P.axs||0)*.13)),back=(mode===1?12:6.6-1.1*Math.min(1,vv/50))+(camPuxa+=(puxa-camPuxa)*Math.min(1,dt*3)),up=mode===1?5.2:2.45-.55*Math.min(1,vv/45),portrait=camera.aspect<1;
  if(camLivre.id===null&&(camLivre.yaw||camLivre.pit)){camLivre.t-=dt;if(camLivre.t<0&&v>3){camLivre.yaw=Math.atan2(Math.sin(camLivre.yaw),Math.cos(camLivre.yaw));const q=Math.max(0,1-dt*2.5);camLivre.yaw*=q;camLivre.pit*=q;if(Math.abs(camLivre.yaw)+Math.abs(camLivre.pit)<.004)camLivre.yaw=camLivre.pit=0}}
  const sh=G.shake;G.shake=Math.max(0,G.shake-dt*1.8);
  if(cabine&&cabine.userData.id!==car)cabine=null;if(cabine)cabine.visible=mode===2;
@@ -389,6 +401,9 @@ function updateCamera(dt){
   const lad=(alt(P.x+bx*5,P.z+bz*5)-alt(P.x-bx*5,P.z-bz*5))/10;camLad+=(lad-camLad)*Math.min(1,dt*4);const X=P.x-bx*Math.cos(el)*ds,Z=P.z-bz*Math.cos(el)*ds;camera.up.set(0,1,0);
   camera.position.set(X,Math.max(alt(X,Z)+.35,P.y+Math.sin(el)*ds-camLad*ds*.8),Z);camera.lookAt(P.x+bx*fr,P.y+camLad*fr+(portrait?0:-.25)+(4-fr)*.2,P.z+bz*fr)}
  camera.position.x+=(Math.random()-.5)*sh;camera.position.y+=(Math.random()-.5)*sh;
+ { // trepidação do piso e da velocidade
+  const q=performance.now()/1000,amp=Math.min(.03,vv*vv*4e-6+(P.pedra?Math.min(.011,vv*.0011):0))*(mode===2?.6:1);camera.position.y+=(Math.sin(q*71)+Math.sin(q*113+1))*amp;camera.position.x+=Math.sin(q*59+2)*amp*.6}
+ riscos(dt,vv);
  U.body.visible=mode!==2;
- const fov=(portrait?72:mode===2?66:55)+Math.min(16,v*.2);
+ const fov=(portrait?72:mode===2?66:56)+26*(1-Math.exp(-vv/32));
  if(Math.abs(camera.fov-fov)>.2){camera.fov=fov;camera.updateProjectionMatrix()}}

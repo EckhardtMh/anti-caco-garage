@@ -55,7 +55,7 @@ function engineVoice(ac,dest,key,cyl,noiseBuf){
 
 /* ========== ÁUDIO (sintetizado) ========== */
 const sfx=(()=>{
- let ac,master,musicG,sfxG,voice,voiceKey,squeal,noiseBuf,whistle,whistleG,next=0,step=0;
+ let ventoG,pneuG,ac,master,musicG,sfxG,voice,voiceKey,squeal,noiseBuf,whistle,whistleG,next=0,step=0;
  const noise=(type,f,q,dest)=>{const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(b).connect(g).connect(dest);s.start();return g};
  function init(){
   if(ac){if(ac.state==='suspended')ac.resume();return}
@@ -63,7 +63,7 @@ const sfx=(()=>{
   ac=new C();master=ac.createDynamicsCompressor();master.connect(ac.destination);
   musicG=ac.createGain();sfxG=ac.createGain();musicG.connect(master);sfxG.connect(master);
   noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  squeal=noise('bandpass',2300,9,sfxG);
+  squeal=noise('bandpass',2300,9,sfxG);ventoG=noise('highpass',900,.4,sfxG);pneuG=noise('lowpass',190,1.2,sfxG);
   whistle=ac.createOscillator();whistleG=ac.createGain();whistleG.gain.value=0;whistle.connect(whistleG).connect(sfxG);whistle.start();
   vol();setInterval(music,60);
  }
@@ -101,6 +101,8 @@ const sfx=(()=>{
   },30);
  }
  function stopPreview(){if(revT){clearInterval(revT);revT=0;engine(false);turbo(0)}}
+ // vento cresce com o quadrado da velocidade; rolagem do pneu é mais grave e bem mais alta na pedra
+ function vento(v,rug){if(!ac)return;const t=ac.currentTime;ventoG.gain.setTargetAtTime(Math.min(.12,v*v*5e-5),t,.12);pneuG.gain.setTargetAtTime(Math.min(.5,v*(.006+.022*rug)),t,.08)}
  function skid(x){if(ac)squeal.gain.setTargetAtTime(x*.22,ac.currentTime,.04)}
  function tone(f,dur,type,g,dest,when,f2){
   if(!ac)return;const t=when||ac.currentTime,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
@@ -130,7 +132,7 @@ const sfx=(()=>{
    if(i===0&&comp%8===0)burst(.7,5200,.14,musicG,next,'highpass');
    next+=T;step++}
  }
- return{init,vol,engine,skid,preview,stopPreview,turbo,bov,pop,
+ return{init,vol,engine,skid,vento,preview,stopPreview,turbo,bov,pop,
   crash:v=>{const g=Math.min(1,v/22);burst(.35,900,.9*g);tone(110,.3,'square',.4*g,null,0,35)},
   shift:()=>burst(.05,2500,.2),brake:()=>burst(.25,3000,.12,null,0,'bandpass'),
   coin:()=>{if(!ac)return;tone(880,.12,'triangle',.25);tone(1320,.25,'triangle',.25,null,ac.currentTime+.09)},

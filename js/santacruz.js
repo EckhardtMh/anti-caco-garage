@@ -13,7 +13,7 @@ const SC=(()=>{
  // ---------- relevo: grade de 8 m calculada quando precisa; a mesma superfície para desenho e física ----------
  const GP=8,NX=(FX-OX)/GP+1,NZ=(FZ-OZ)/GP+1,HG=new Float32Array(NX*NZ).fill(NaN);
  const longe=(x,z)=>{const {n,p,r,h}=RELEVO,u=Math.max(1,Math.min(n-2.001,(x+r)/p)),v=Math.max(1,Math.min(n-2.001,(z+r)/p)),i=Math.floor(u),j=Math.floor(v),b=t=>[(1-t)**3/6,(3*t**3-6*t*t+4)/6,(-3*t**3+3*t*t+3*t+1)/6,t**3/6],a=b(u-i),c=b(v-j);let s=0;for(let q=0;q<4;q++)for(let k=0;k<4;k++)s+=a[k]*c[q]*h[Math.min(n-1,j-1+q)*n+Math.min(n-1,i-1+k)];return s/10};
- const H0=longe(0,0),HP=longe(26,-649)-H0,HB=longe(4,-506)-H0,PATIO=[[10,-664,50,-630,HP,20],[-6,-528,22,-493,HB,9]];
+ const H0=longe(0,0),HP=longe(28,-666)-H0,HB=longe(4,-506)-H0,PATIO=[[12,-662,48,-632,HP,11],[-6,-528,22,-493,HB,9]];
  const no=(i,j)=>{const n=j*NX+i;let v=HG[n];if(v===v)return v;const x=i*GP+OX,z=j*GP+OZ;v=longe(x,z)-H0;if(x>-60&&x<90&&z>-720&&z<-460)for(const [x0,z0,x1,z1,y,m] of PATIO){const d=Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,z0-z,z-z1)),t=Math.max(0,1-d/m),w=t*t*(3-2*t);v=v*(1-w)+y*w}return HG[n]=v};
  const alt=(x,z)=>{const u=(x-OX)/GP,v=(z-OZ)/GP;if(!(u>=0&&v>=0&&u<NX-1&&v<NZ-1))return longe(x,z)-H0;const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,b=no(i+1,j),c=no(i,j+1);if(f+g<1){const a=no(i,j);return a+(b-a)*f+(c-a)*g}const d=no(i+1,j+1);return d+(c-d)*(1-f)+(b-d)*(1-g)};
  // ---------- lotes de triângulos ----------
@@ -30,18 +30,18 @@ const SC=(()=>{
  const molda=(b,q,y)=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of q){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[1]);z1=Math.max(z1,v[1])}const i0=Math.floor((x0-OX)/GP),i1=Math.floor((x1-OX-1e-6)/GP),j0=Math.floor((z0-OZ)/GP),j1=Math.floor((z1-OZ-1e-6)/GP);
   for(let i=i0;i<=i1;i++){const X=i*GP+OX,col=i0===i1?q:corta(corta(q,-1,0,-X),1,0,X+GP);if(col.length<3)continue;for(let j=j0;j<=j1;j++){const Z=j*GP+OZ,c=j0===j1?col:corta(corta(col,0,-1,-Z),0,1,Z+GP);if(c.length<3)continue;const k=X+Z+GP;leque(b,corta(c,1,1,k),y);leque(b,corta(c,-1,-1,-k),y)}}};
  const plano=(qs,mt,y)=>{const b={p:[],n:[],u:[],c:[]};for(const q of qs)molda(b,q,y);mt.side=THREE.DoubleSide;const m=malha(b,mt);world.add(m);return m};
- const calc=TX.calcada(),asf=TX.asfalto(),pf=(f,o)=>({polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f,side:THREE.DoubleSide,...o});
+ const calc=TX.calcada(),asf=TX.asfalto(),pdr=TX.pedra(),pf=(f,o)=>({polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f,side:THREE.DoubleSide,...o});
  const graos=canvasTex(256,256,c=>{c.fillStyle='#d6d6d6';c.fillRect(0,0,256,256);for(let i=0;i<9000;i++){const v=150+R()*105|0;c.fillStyle='rgba('+v+','+v+','+v+',.5)';c.fillRect(R()*256,R()*256,1+R()*2,1+R()*3)}});graos.wrapS=graos.wrapT=THREE.RepeatWrapping;
- const MT={chao:L({map:graos,vertexColors:true}),calc:L(pf(-1,{map:calc})),asf:L(pf(-2,{map:asf,bumpMap:asf,bumpScale:.012,roughness:.86})),terra:L(pf(-2,{map:graos,color:0xa9713f})),br:L(pf(-4,{color:0xe9e9e4})),am:L(pf(-4,{color:0xe0b22c})),agua:L(pf(-3,{color:0x3f6f80,roughness:.12,metalness:.3})),
+ const MT={chao:L({map:graos,vertexColors:true}),calc:L(pf(-1,{map:calc})),asf:L(pf(-2,{map:asf,bumpMap:asf,bumpScale:.012,roughness:.86})),pedra:L(pf(-1.5,{map:pdr,bumpMap:pdr,bumpScale:.03,roughness:.8})),terra:L(pf(-2,{map:graos,color:0xa9713f})),br:L(pf(-4,{color:0xe9e9e4})),am:L(pf(-4,{color:0xe0b22c})),agua:L(pf(-3,{color:0x3f6f80,roughness:.12,metalness:.3})),
   tronco:L({color:0x5b4634}),folha:L({color:0xffffff,flatShading:true}),poste:L({color:0x8d8f8c})};
  // ---------- ruas: pedaços de até 50 m, guardados por quadra ----------
  const nomes=RUAS.n,seg=[],dono=new Map(),viz=new Map(),nosT=new Map(),ch=(i,j)=>i*1000+j,TI=v=>Math.floor(v/TL),junta=(M,k,v)=>{const a=M.get(k);a?a.push(v):M.set(k,[v])};
- for(const [n,w,mao,tipo,fx,terra,p] of RUAS.r)for(let i=2;i<p.length;i+=2){const X=p[i-2],Z=p[i-1],D=p[i]-X,E=p[i+1]-Z,T=Math.hypot(D,E);if(T<.3)continue;const N=Math.ceil(T/50);
-  for(let k=0;k<N;k++){const s={n,w,mao,tipo,fx,terra,ax:X+D*k/N,az:Z+E*k/N,bx:X+D*(k+1)/N,bz:Z+E*(k+1)/N,ux:D/T,uz:E/T,len:T/N,e0:!k,e1:k===N-1};seg.push(s);junta(dono,ch(TI((s.ax+s.bx)/2),TI((s.az+s.bz)/2)),s);
+ for(const [n,w,mao,tipo,fx,sup,p] of RUAS.r)for(let terra=+(sup===1),pedra=sup===2, i=2;i<p.length;i+=2){const X=p[i-2],Z=p[i-1],D=p[i]-X,E=p[i+1]-Z,T=Math.hypot(D,E);if(T<.3)continue;const N=Math.ceil(T/50);
+  for(let k=0;k<N;k++){const s={n,w,mao,tipo,fx,terra,pedra,ax:X+D*k/N,az:Z+E*k/N,bx:X+D*(k+1)/N,bz:Z+E*(k+1)/N,ux:D/T,uz:E/T,len:T/N,e0:!k,e1:k===N-1};seg.push(s);junta(dono,ch(TI((s.ax+s.bx)/2),TI((s.az+s.bz)/2)),s);
    for(let a=TI(Math.min(s.ax,s.bx)-14);a<=TI(Math.max(s.ax,s.bx)+14);a++)for(let b=TI(Math.min(s.az,s.bz)-14);b<=TI(Math.max(s.az,s.bz)+14);b++)junta(viz,ch(a,b),s)}}
  for(const q of RUAS.k)for(let a=TI(q[0]-30);a<=TI(q[0]+30);a++)for(let b=TI(q[1]-30);b<=TI(q[1]+30);b++)junta(nosT,ch(a,b),q);
  // "é rua?": 2 asfalto, 1 calçada, em células de 2 m feitas por quadra
- const grades=new Map(),GR2=(x,z)=>{const a=TI(x),b=TI(z),k=ch(a,b);let g=grades.get(k);if(!g){g=new Uint8Array(40000);for(const s of viz.get(k)||[])for(let q=0;q<=s.len+.7;q+=1.4)for(let o=-s.w/2-3;o<=s.w/2+3;o+=1.4){const i=Math.floor((s.ax+s.ux*q-s.uz*o-a*TL)/2),j=Math.floor((s.az+s.uz*q+s.ux*o-b*TL)/2);if(i>=0&&j>=0&&i<200&&j<200){const v=Math.abs(o)<=s.w/2+.4?2:s.terra?0:1;if(v>g[j*200+i])g[j*200+i]=v}}grades.set(k,g)}
+ const grades=new Map(),GR2=(x,z)=>Math.min(2,GR3(x,z)),pedra=(x,z)=>GR3(x,z)===3,GR3=(x,z)=>{const a=TI(x),b=TI(z),k=ch(a,b);let g=grades.get(k);if(!g){g=new Uint8Array(40000);const ord=[0,1,3,2];for(const s of viz.get(k)||[])for(let q=0;q<=s.len+.7;q+=1.4)for(let o=-s.w/2-3;o<=s.w/2+3;o+=1.4){const i=Math.floor((s.ax+s.ux*q-s.uz*o-a*TL)/2),j=Math.floor((s.az+s.uz*q+s.ux*o-b*TL)/2);if(i>=0&&j>=0&&i<200&&j<200){const v=Math.abs(o)<=s.w/2+.4?s.pedra?3:2:s.terra?0:1;if(ord[v]>ord[g[j*200+i]])g[j*200+i]=v}}grades.set(k,g)}
   const v=g[Math.min(199,Math.floor((z-b*TL)/2))*200+Math.min(199,Math.floor((x-a*TL)/2))];if(!v)for(const [x0,z0,x1,z1] of PATIO)if(x>x0+2&&x<x1-2&&z>z0&&z<z1-2)return 1;return v};
  const rua=(x,z)=>GR2(x,z)>0,cel=(x,z)=>[x,z],grade=new Proxy({},{get:(_,k)=>{const [x,z]=k.split(',');return GR2(+x,+z)}}); // cel/grade: usados pelas peças fixas
  const longeNo=(x,z,f)=>!(nosT.get(ch(TI(x),TI(z)))||[]).some(n=>Math.abs(n[0]-x)<n[2]/2+f&&Math.abs(n[1]-z)<n[2]/2+f);
@@ -168,9 +168,9 @@ const SC=(()=>{
   { // chão: mesma grade do relevo, com a cor vista do satélite
    const p=[],n=[],u=[],c=[],ix=[];for(let b=0;b<=50;b++){for(let a=0;a<=50;a++){const x=X0+a*8,z=Z0+b*8,e=alt(x-6,z)-alt(x+6,z),f=alt(x,z-6)-alt(x,z+6),l=Math.hypot(e,12,f);p.push(x,alt(x,z)-.09,z);n.push(e/l,12/l,f/l);u.push(x/6,z/6);c.push(...corChao(x,z));if(a&&b){const k=b*51+a;ix.push(k-52,k-1,k-51,k-51,k-1,k)}}if(b%12===11)yield}
    const g=new THREE.BufferGeometry();for(const [k,a,s] of[['position',p,3],['normal',n,3],['uv',u,2],['color',c,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,s));g.setIndex(ix);const m=new THREE.Mesh(g,MT.chao);m.receiveShadow=true;G.add(m)}yield;
-  const bC=lote(MT.calc,M),bA=lote(MT.asf,M),bT=lote(MT.terra,M),bB=lote(MT.br,M),bM=lote(MT.am,M);let z9=0;
-  for(const s of segs){const r=s.w/2,A=s.terra?bT:bA;if(!s.terra){molda(bC,faixa(s,-r-3,r+3),-.02);if(s.e1)molda(bC,disco(s.bx,s.bz,r+3),-.02)}molda(A,faixa(s,-r,r),0);if(s.e0)molda(A,disco(s.ax,s.az,r),0);if(s.e1)molda(A,disco(s.bx,s.bz,r),0);
-   if(!s.terra)for(let k=2;k<s.len-3;k+=6){if(!longeNo(s.ax+s.ux*(k+1.5),s.az+s.uz*(k+1.5),5))continue;if(!s.mao){if(s.tipo>1||s.w>8.4&&Math.hypot(s.ax,s.az)<1500)molda(bM,faixa(s,-.07,.07,k,k+(s.tipo>1?6:3)),.006)}else if(s.w>7.5){molda(bB,faixa(s,-.06,.06,k,k+2.6),.006);if(k<8&&s.e0)for(const o of[-s.w/4,s.w/4]){const m=s.mao,f=(a,b)=>[s.ax+s.ux*(k+3+a*m)-s.uz*(o+b),s.az+s.uz*(k+3+a*m)+s.ux*(o+b)];molda(bB,[f(-1.6,-.07),f(.4,-.07),f(.4,.07),f(-1.6,.07)],.006);molda(bB,[f(.4,-.35),f(1.6,0),f(.4,.35)],.006)}}}
+  const bC=lote(MT.calc,M),bA=lote(MT.asf,M),bT=lote(MT.terra,M),bP=lote(MT.pedra,M),bB=lote(MT.br,M),bM=lote(MT.am,M);let z9=0;
+  for(const s of segs){const r=s.w/2,A=s.terra?bT:s.pedra?bP:bA;if(!s.terra){molda(bC,faixa(s,-r-3,r+3),-.02);if(s.e1)molda(bC,disco(s.bx,s.bz,r+3),-.02)}molda(A,faixa(s,-r,r),0);if(s.e0)molda(A,disco(s.ax,s.az,r),0);if(s.e1)molda(A,disco(s.bx,s.bz,r),0);
+   if(!s.terra&&(!s.pedra||s.mao))for(let k=2;k<s.len-3;k+=6){if(!longeNo(s.ax+s.ux*(k+1.5),s.az+s.uz*(k+1.5),5))continue;if(!s.mao){if(s.tipo>1||s.w>8.4&&Math.hypot(s.ax,s.az)<1500)molda(bM,faixa(s,-.07,.07,k,k+(s.tipo>1?6:3)),.006)}else if(s.w>7.5){molda(bB,faixa(s,-.06,.06,k,k+2.6),.006);if(k<8&&s.e0)for(const o of[-s.w/4,s.w/4]){const m=s.mao,f=(a,b)=>[s.ax+s.ux*(k+3+a*m)-s.uz*(o+b),s.az+s.uz*(k+3+a*m)+s.ux*(o+b)];molda(bB,[f(-1.6,-.07),f(.4,-.07),f(.4,.07),f(-1.6,.07)],.006);molda(bB,[f(.4,-.35),f(1.6,0),f(.4,.35)],.006)}}}
    if(++z9%3===0)yield}
   for(const [x,z] of faixas)if(TI(x)===i&&TI(z)===j){const q=perto(x,z,0);if(!q)continue;const s=q[4],k=(x-s.ax)*s.ux+(z-s.az)*s.uz;for(let o=-s.w/2+.5;o<s.w/2-.4;o+=.95)molda(bB,faixa(s,o,o+.48,k-1.6,k+1.6),.006);yield}
   for(const a of D.w){const v=pts(a).map(q=>new THREE.Vector2(q[0],q[1])),b=lote(MT.agua,M);for(const f of THREE.ShapeUtils.triangulateShape(v,[]))molda(b,f.map(k=>[v[k].x,v[k].y]),.01);yield}
@@ -227,7 +227,7 @@ if(d>raio+300){if(obra&&obra.t===t)obra=null;solta(t);quadras.delete(k)}else if(
  flush();
  for(const o of[...world.children])if(!antes.has(o))nova.add(o);nova.visible=false;world.add(antiga,nova);
  let cr=false;const VP=new THREE.Matrix4(),FR=new THREE.Frustum(),BO=new THREE.Sphere(new THREE.Vector3(),340);
- const api={on:false,get corrida(){return cr},set corrida(v){cr=!!v;ultima=''},rota,rua,alt,anda,perto,seg,
+ const api={on:false,get corrida(){return cr},set corrida(v){cr=!!v;ultima=''},rota,rua,pedra,alt,anda,perto,seg,
   usa(v){if(v!==api.on||!api.pronto){api.pronto=true;api.on=v;ultima='';solids.length=circles.length=polis.length=0;if(!v){for(const q of velhoS)solids.push(q);for(const q of velhoC)circles.push(q)}}antiga.visible=!v;nova.visible=v;const n=S.set.time;for(const t of quadras.values())if(t.poca)t.poca.visible=n!=='dia';for(const [m,q,d] of acesos)m.emissiveIntensity=n==='noite'?.8*q:n==='dia'?d:Math.max(d,.35*q);if(!v)$('rua_nome').textContent='';else colisoes()},
   mapa(c,X,Z,k){c.lineCap='round';for(let i=TI(P.x-260);i<=TI(P.x+260);i++)for(let j=TI(P.z-260);j<=TI(P.z+260);j++)for(const s of dono.get(ch(i,j))||[]){c.lineWidth=s.w*k*1.1;c.beginPath();c.moveTo(X(s.ax),Z(s.az));c.lineTo(X(s.bx),Z(s.bz));c.stroke()}
    if((api.q=(api.q||0)+1)%20===1){const a=perto(P.x,P.z,P.h);$('rua_nome').textContent=a&&a[3]>=0?nomes[a[3]]:''}},
