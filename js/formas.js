@@ -169,5 +169,6 @@ function makeCar(id,cfg,withDecal=true,qual=true){
  body.position.y=(cfg.susp||0)/100;car.userData={flame,body,wheels,L,W,baseY:body.position.y,mats,ee:F.ee,zf,zr,R};
  return car;
 }
+FORMAS.e30={...FORMAS.m3,L:4.36,W:1.74,ee:2.59,fo:.77,R:.312};RODA_ORIG.e30='multi';
 CARS.forEach(c=>{const f=FORMAS[c.id];c.L=f.L;c.W=f.W});
 function luzesCarro(car,farol,freio){const m=car.userData.mats;m.farol.emissiveIntensity=farol?1.5:.12;m.lant.emissiveIntensity=freio?2.2:farol?.7:.12}

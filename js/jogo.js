@@ -324,7 +324,14 @@ function quit(){Rede.sai();clearRun();sfx.turbo(0);G.state='menu';sfx.engine(fal
 
 /* ========== CÂMERA E PAINEL ========== */
 let camPos=null,camH=0;
-function cycleCam(){S.set.cam=(S.set.cam+1)%3;camPos=null;save()}
+// arrastar com o mouse (ou o dedo) gira a câmera; ela volta para trás do carro ao andar sem mexer
+const camLivre={yaw:0,pit:0,zoom:1,id:null,x:0,y:0,t:0};
+(()=>{const c=renderer.domElement;
+ c.addEventListener('pointerdown',e=>{if(G.state!=='play')return;camLivre.id=e.pointerId;camLivre.x=e.clientX;camLivre.y=e.clientY;try{c.setPointerCapture(e.pointerId)}catch(_){}});
+ c.addEventListener('pointermove',e=>{if(camLivre.id!==e.pointerId||G.state!=='play')return;camLivre.yaw-=(e.clientX-camLivre.x)*.006;camLivre.pit=Math.max(-.5,Math.min(1.1,camLivre.pit+(e.clientY-camLivre.y)*.004));camLivre.x=e.clientX;camLivre.y=e.clientY;camLivre.t=2});
+ for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>{if(camLivre.id===e.pointerId)camLivre.id=null});
+ c.addEventListener('wheel',e=>{if(G.state==='play'){e.preventDefault();camLivre.zoom=Math.max(.55,Math.min(2.2,camLivre.zoom*(1+Math.sign(e.deltaY)*.1)))}},{passive:false})})();
+function cycleCam(){camLivre.yaw=camLivre.pit=0;S.set.cam=(S.set.cam+1)%3;camPos=null;save()}
 function updateCamera(dt){
  const fx=Math.sin(P.h),fz=Math.cos(P.h),v=Math.abs(P.vf);
  car.position.set(P.x,0,P.z);car.rotation.y=P.h;
@@ -338,9 +345,11 @@ function updateCamera(dt){
  let d=camPos===null?0:Math.atan2(Math.sin(P.h-camH),Math.cos(P.h-camH));
  camH=camPos===null?P.h:camH+d*Math.min(1,dt*5);camPos=true;
  const mode=S.set.cam,back=mode===1?12:7,up=mode===1?5.2:2.6,portrait=camera.aspect<1;
+ if(camLivre.id===null&&(camLivre.yaw||camLivre.pit)){camLivre.t-=dt;if(camLivre.t<0&&v>3){camLivre.yaw=Math.atan2(Math.sin(camLivre.yaw),Math.cos(camLivre.yaw));const q=Math.max(0,1-dt*2.5);camLivre.yaw*=q;camLivre.pit*=q;if(Math.abs(camLivre.yaw)+Math.abs(camLivre.pit)<.004)camLivre.yaw=camLivre.pit=0}}
  const sh=G.shake;G.shake=Math.max(0,G.shake-dt*1.8);
- if(mode===2){camera.position.set(P.x+fx*.3,1.45+U.baseY*.3,P.z+fz*.3);camera.lookAt(P.x+fx*20,1.1,P.z+fz*20)}
- else{const bx=Math.sin(camH),bz=Math.cos(camH),k=portrait?1.25:1;camera.position.set(P.x-bx*back*k,up*k,P.z-bz*k*back);camera.lookAt(P.x+bx*4,portrait?0:-.25,P.z+bz*4)}
+ if(mode===2){camera.position.set(P.x+fx*.3,1.45+U.baseY*.3,P.z+fz*.3);const a=P.h+camLivre.yaw;camera.lookAt(P.x+fx*.3+Math.sin(a)*20,1.1-camLivre.pit*14,P.z+fz*.3+Math.cos(a)*20)}
+ else{const a=camH+camLivre.yaw,bx=Math.sin(a),bz=Math.cos(a),k=(portrait?1.25:1)*camLivre.zoom,ds=Math.hypot(back,up)*k,el=Math.max(.04,Math.min(1.4,Math.atan2(up,back)+camLivre.pit)),fr=4*Math.max(0,Math.cos(camLivre.yaw))*Math.max(0,1-Math.abs(camLivre.pit));
+  camera.position.set(P.x-bx*Math.cos(el)*ds,Math.max(.35,Math.sin(el)*ds),P.z-bz*Math.cos(el)*ds);camera.lookAt(P.x+bx*fr,(portrait?0:-.25)+(4-fr)*.2,P.z+bz*fr)}
  camera.position.x+=(Math.random()-.5)*sh;camera.position.y+=(Math.random()-.5)*sh;
  U.body.visible=mode!==2;
  const fov=(portrait?72:55)+Math.min(16,v*.2);
