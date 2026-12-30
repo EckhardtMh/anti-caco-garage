@@ -112,3 +112,4 @@ input[type=text]{width:100%;font:inherit;font-size:16px;background:#1a2130;color
 @media(max-width:700px){#lista{top:calc(58px + var(--st));font-size:12px}#falas{top:calc(170px + var(--st))}}
 #logo{position:absolute;right:calc(22px + var(--sr));bottom:calc(22px + var(--sb));height:clamp(90px,24vh,190px);filter:drop-shadow(0 0 1px #fff)}
 @media(max-width:700px),(max-height:420px){#logo{display:none}}
+#online_n{font-size:15px;font-weight:600;min-height:20px;margin-bottom:6px}

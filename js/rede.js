@@ -24,14 +24,13 @@ const Rede=(()=>{
   ws.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch(e){return}if(d.oi){ab=true;clearTimeout(t);meuId=d.oi;ok({hz:20,envia:x=>ws.readyState===1&&ws.send(JSON.stringify(x)),fecha(){ws.onclose=null;ws.close()}})}else if(d.fora)perde(d.fora);else if(d.de)recebe(d.de,d.p)};
   ws.onerror=()=>{};ws.onclose=()=>{clearTimeout(t);if(ab)cai();else ok(null)};
  })}
+ let lib=null;const mqttLib=()=>lib||(lib=new Promise(ok=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onload=()=>ok(true);s.onerror=()=>{lib=null;ok(false)};document.head.append(s)}));
  function tMqtt(sala){return new Promise(ok=>{
-  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';s.onerror=()=>ok(null);
-  s.onload=()=>{const id=Math.random().toString(36).slice(2,10),base='anticacogarage/v1/'+sala+'/';let ab=false;meuId=id;
+  mqttLib().then(tem=>{if(!tem)return ok(null);const id=Math.random().toString(36).slice(2,10),base='anticacogarage/v1/'+sala+'/';let ab=false;meuId=id;
    const c=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'acg-'+id,connectTimeout:8000,reconnectPeriod:3000,will:{topic:base+id,payload:'{"fora":1}',qos:0}});
    setTimeout(()=>{if(!ab){c.end(true);ok(null)}},10000);
    c.on('connect',()=>{c.subscribe(base+'+');if(!ab){ab=true;ok({hz:10,envia:x=>c.publish(base+id,JSON.stringify(x)),fecha(){c.publish(base+id,'{"fora":1}');c.end()}})}});
-   c.on('message',(t,m)=>{const de=t.slice(base.length);if(de===id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}d.fora?perde(de):recebe(de,d)})};
-  document.head.append(s);
+   c.on('message',(t,m)=>{const de=t.slice(base.length);if(de===id)return;let d;try{d=JSON.parse(m.toString())}catch(e){return}d.fora?perde(de):recebe(de,d)})});
  })}
  /* ---- estado dos outros ---- */
  function recebe(id,p){
@@ -71,7 +70,7 @@ const Rede=(()=>{
   else for(const [p,n] of[['race1','🏁 Corrida no Centro'],['race2','🏁 Anel Viário']])l.append(el('button','',n,()=>{const i=meuId.slice(0,8)+Date.now().toString(36);feita.add(i);larga(i,p,true)}));
   l.append(el('button','','💬 Conversar',()=>abreChat()))}
  const api={
-  get on(){return on},carros:()=>on?[...outros.values()].filter(o=>o.m):[],
+  get on(){return on},mqttLib,carros:()=>on?[...outros.values()].filter(o=>o.m):[],
   vaga(){return[meuId,...outros.keys()].sort().indexOf(meuId)},
   tela(){const b=$('onBody');b.innerHTML='';const campo=(n,k,max)=>{b.append(el('div','lbl',n));const i=el('input');i.type='text';i.id='on_'+k;i.maxLength=max;i.value=S.set[k];i.setAttribute('aria-label',n);i.oninput=()=>{S.set[k]=i.value;save()};b.append(i)};
    campo('Seu apelido','nome',18);campo('Nome da sala (quem usar o mesmo nome cai junto)','sala',24);
@@ -113,3 +112,17 @@ function abreChat(){const c=$('chat'),i=$('chatTxt');c.style.display='block';i.v
 $('chatTxt').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'||e.key==='Escape'){if(e.key==='Enter')Rede.fala(e.target.value);$('chat').style.display='none';e.target.blur()}});
 $('chatTxt').addEventListener('blur',()=>$('chat').style.display='none');
 addEventListener('pagehide',()=>Rede.sai());
+
+/* contagem de jogadores com o jogo aberto: cada aba manda um sinal anônimo (número aleatório) a cada 15 s */
+(()=>{
+ if(window.claude&&claude.use)return; // no claude.ai o servidor externo é bloqueado
+ const vistos=new Map(),id=Math.random().toString(36).slice(2,12),base='anticacogarage/v1/_online/';let c=null,resp=0;
+ const estou=()=>c&&c.connected&&c.publish(base+id,Rede.on?'2':'1');
+ const mostra=()=>{const t=Date.now();for(const [k,v] of vistos)if(t-v.t>40000)vistos.delete(k);const n=vistos.size+1,j=[...vistos.values()].filter(v=>v.m).length+(Rede.on?1:0);
+  $('online_n').textContent=c&&c.connected?'🟢 '+n+(n===1?' jogador online':' jogadores online')+(j?' · '+j+' no multiplayer':''):''};
+ const liga=()=>{c=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'acgn-'+id,connectTimeout:8000,reconnectPeriod:15000,will:{topic:base+id,payload:'0',qos:0}});
+  c.on('connect',()=>{c.subscribe(base+'+');estou();setTimeout(mostra,1500)});c.on('close',mostra);
+  c.on('message',(t,m)=>{const de=t.slice(base.length,base.length+12),v=m.toString().slice(0,1);if(de===id)return;if(v==='0')vistos.delete(de);else{const novo=!vistos.has(de);if(novo&&vistos.size>=500)return;vistos.set(de,{t:Date.now(),m:v==='2'});if(novo&&Date.now()-resp>3000){resp=Date.now();setTimeout(estou,Math.random()*800)}}mostra()});
+  setInterval(()=>{estou();mostra()},15000);addEventListener('pagehide',()=>{if(c.connected)c.publish(base+id,'0')})};
+ setTimeout(()=>Rede.mqttLib().then(ok=>ok&&liga()),1500);
+})();
