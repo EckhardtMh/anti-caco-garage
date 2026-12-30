@@ -33,6 +33,7 @@ function zeraDinamica(P){P.r=0;P.w=[0,0,0,0];P.axf=0;P.ayf=0;P.thr=0;P.absK=[1,1
 
 /* inp: gas 0..1, brk 0..1, hand bool, dir -1..1 (esquerda +), assist 0..2, piso (1 asfalto, <1 grama) */
 function dinamica(P,ph,inp,dt){
+ if(P.ar){P.x+=P.vx*dt;P.z+=P.vz*dt;P.h+=P.r*dt;P.sk=[0,0,0,0];return} // no ar: sem aderência
  const s=Math.sin(P.h),c=Math.cos(P.h),u=P.vx*s+P.vz*c,v=P.vx*c-P.vz*s,sp=Math.hypot(u,v);
  const {m,a,b,L,track,R,cg}=ph,rev=P.gear<0,ass=inp.assist===undefined?1:inp.assist,muP=ph.mu*(inp.piso||1);
  /* ----- direção: o limite cai com a velocidade até o pico de aderência do pneu dianteiro ----- */
@@ -108,6 +109,7 @@ function dinamica(P,ph,inp,dt){
  const ax=Fx/m,ay=Fy/m;
  P.axf+=(ax-P.axf)*Math.min(1,dt*11);P.ayf+=(ay-P.ayf)*Math.min(1,dt*11);
  P.vx+=(s*ax+c*ay)*dt;P.vz+=(c*ax-s*ay)*dt;
+ if(P.gx||P.gz){if(!(sp<.35&&!inp.gas)){P.vx+=P.gx*dt;P.vz+=P.gz*dt}} // ladeira (parado sem acelerar, o carro segura)
  P.r+=Mz/ph.Iz*dt;P.h+=P.r*dt;
  if(sp<.35&&!inp.gas&&(inp.brk||inp.hand||sp<.12)){P.vx*=1-Math.min(1,dt*12);P.vz*=1-Math.min(1,dt*12);P.r*=1-Math.min(1,dt*12)}
  P.x+=P.vx*dt;P.z+=P.vz*dt;

@@ -61,7 +61,7 @@ function step(dt){
   P.vx=P.vz=P.vf=P.r=0;P.w=[0,0,0,0];P.sk=[0,0,0,0];P.gas=gas;P.brk=false;P.spin=0;P.slip=0;P.pronto=two;sfx.engine(true,P.rpm,P.corte>0?0:gas,spec,P.corte>0);sfx.skid(0);return}
  if(auto&&!hand&&Math.abs(P.beta||0)<.5){const m=cambioAuto(P,phys,gas,dt);if(m>0)sfx.shift()}
  const inp={gas,brk,hand,dir,assist:S.set.ass,auto,piso:naRua(P.x,P.z)?1:.62};
- const n=Math.max(1,Math.ceil(dt*300)),h=dt/n;let limAnt=P.corte>0;for(let i=0;i<n;i++)dinamica(P,phys,inp,h);
+ relevoAntes();const n=Math.max(1,Math.ceil(dt*300)),h=dt/n;let limAnt=P.corte>0;for(let i=0;i<n;i++)dinamica(P,phys,inp,h);relevoDepois(dt);
  if(P.corte>0&&!limAnt){sfx.pop();if(phys.ft)P.flame=.05}
  if(phys.comando&&gas<.1&&Math.abs(vf)<2)P.rpm=1050+Math.sin(performance.now()/70)*180;
  P.odo=(P.odo||0)+Math.abs(P.vf)*dt;collide(dt);
@@ -82,6 +82,16 @@ const marks=new THREE.InstancedMesh(markGeo,new THREE.MeshBasicMaterial({color:0
 marks.frustumCulled=false;world.add(marks);
 let markI=0,smokeI=0,smokeT=0,lastWheel=[null,null,null,null];const dummy=new THREE.Object3D();
 function clearFx(){marks.count=0;markI=0;lastWheel=[null,null,null,null];smoke.forEach(p=>{p.visible=false;p.userData.life=0})}
+// ---------- relevo ----------
+const alt=(x,z)=>SC.on?SC.alt(x,z):0;
+function inclina(o,x,z,h,y){ // deita o carro na ladeira
+ const s=Math.sin(h),c=Math.cos(h),f=1.3,l=.7;o.rotation.order='YXZ';o.position.set(x,y===undefined?alt(x,z):y,z);
+ o.rotation.set(-Math.atan((alt(x+s*f,z+c*f)-alt(x-s*f,z-c*f))/(2*f)),h,Math.atan((alt(x+c*l,z-s*l)-alt(x-c*l,z+s*l))/(2*l)))}
+function relevoAntes(){ // força da ladeira para o próximo passo da física
+ if(!SC.on||P.ar){P.gx=P.gz=0;return}const d=2,a=(alt(P.x+d,P.z)-alt(P.x-d,P.z))/(2*d),b=(alt(P.x,P.z+d)-alt(P.x,P.z-d))/(2*d),k=-9.81/(1+a*a+b*b);P.gx=a*k;P.gz=b*k}
+function relevoDepois(dt){ // altura, saltos e pouso
+ const g=alt(P.x,P.z),va=P.vy||0;P.vy=va-9.81*dt;P.y=(P.y||0)+P.vy*dt;
+ if(P.y<=g+(P.ar?0:.05)){const sobe=(alt(P.x+P.vx*.05,P.z+P.vz*.05)-g)/.05;if(P.ar&&va<sobe-2.5)G.shake=Math.max(G.shake||0,Math.min(.35,(sobe-va)*.05));P.y=g;P.vy=sobe;P.ar=false}else P.ar=P.y>g+.12}
 function rodaXZ(i){const U=car.userData,s=Math.sin(P.h),c=Math.cos(P.h),x=(i%2?-1:1)*(U.W/2-.1),z=i<2?U.zf:U.zr;return[P.x+c*x+s*z,P.z-s*x+c*z]}
 function fxStep(dt){
  const fl=car&&car.userData.flame;
@@ -90,8 +100,8 @@ function fxStep(dt){
  if(car&&P.sk)for(let i=0;i<4;i++){const s=P.sk[i];if(s<.08||G.countdown>0){lastWheel[i]=null;continue}
   const p=rodaXZ(i),q=lastWheel[i];if(!q){lastWheel[i]=p;continue}
   const dx=p[0]-q[0],dz=p[1]-q[1],d=Math.hypot(dx,dz);
-  if(d>.22&&d<4){dummy.position.set((p[0]+q[0])/2,.03,(p[1]+q[1])/2);dummy.rotation.y=Math.atan2(dx,dz);dummy.scale.set(1,1,d*1.1);dummy.updateMatrix();marks.setMatrixAt(markI,dummy.matrix);markI=(markI+1)%MARKS;marks.count=Math.min(MARKS,marks.count+1);marks.instanceMatrix.needsUpdate=true;lastWheel[i]=p}else if(d>=4)lastWheel[i]=p;
-  if(smokeT<=0&&s>.3&&rua){const u=smoke[smokeI++%smoke.length];u.position.set(p[0],.25,p[1]);u.userData.life=.5+s*.6;u.userData.v=[P.vx*.25+R2(-.6,.6),P.vz*.25+R2(-.6,.6)];u.visible=true}}
+  if(d>.22&&d<4){{const a=alt(p[0],p[1]),b=alt(q[0],q[1]);dummy.rotation.order='YXZ';dummy.position.set((p[0]+q[0])/2,(a+b)/2+.03,(p[1]+q[1])/2);dummy.rotation.set(-Math.atan2(a-b,d),Math.atan2(dx,dz),0)}dummy.scale.set(1,1,d*1.1);dummy.updateMatrix();marks.setMatrixAt(markI,dummy.matrix);markI=(markI+1)%MARKS;marks.count=Math.min(MARKS,marks.count+1);marks.instanceMatrix.needsUpdate=true;lastWheel[i]=p}else if(d>=4)lastWheel[i]=p;
+  if(smokeT<=0&&s>.3&&rua){const u=smoke[smokeI++%smoke.length];u.position.set(p[0],P.y+.25,p[1]);u.userData.life=.5+s*.6;u.userData.v=[P.vx*.25+R2(-.6,.6),P.vz*.25+R2(-.6,.6)];u.visible=true}}
  if(smokeT<=0)smokeT=.035;
  for(const p of smoke)if(p.visible){const l=p.userData.life-=dt*.55;if(l<=0){p.visible=false;continue}const v=p.userData.v||[0,0];p.position.x+=v[0]*dt;p.position.z+=v[1]*dt;p.position.y+=dt*.75;p.scale.setScalar(.7+(1.1-l)*4);p.material.opacity=l*.34}
 }
@@ -174,7 +184,7 @@ function cone(x,z){
 }
 function clearRun(){G.extra.forEach(o=>{world.remove(o);disposeTree(o)});G.extra=[];G.ai=[];G.cones=[];G.gates=[];G.path=null}
 const HEADING_E=Math.PI/2;
-function place(x,z,h){P.x=x;P.z=z;P.h=h;P.vx=P.vz=P.vf=0;P.steer=0;P.gear=1;P.rpm=900;P.cut=0;P.boost=0;zeraDinamica(P);P.maxK=0;P.beta=0;P.vl=0;P.two=false;wasLoad=false;sfx.turbo(0);P.pau=false;P.lim=false;P.limT=0;P.odo=0;P.spin=0;P.flame=0;P.arm=0;P.turn=0;P.giros=0;lastWheel=[null,null,null,null]}
+function place(x,z,h){P.x=x;P.z=z;P.h=h;P.y=alt(x,z);P.vy=0;P.ar=false;P.vx=P.vz=P.vf=0;P.steer=0;P.gear=1;P.rpm=900;P.cut=0;P.boost=0;zeraDinamica(P);P.maxK=0;P.beta=0;P.vl=0;P.two=false;wasLoad=false;sfx.turbo(0);P.pau=false;P.lim=false;P.limT=0;P.odo=0;P.spin=0;P.flame=0;P.arm=0;P.turn=0;P.giros=0;lastWheel=[null,null,null,null]}
 function start(mode,testId){
  sfx.stopPreview();clearRun();clearFx();G.mode=mode;G.testId=testId||null;
  const id=testId||S.sel,cfg=S.cars[id]||defCfg(id);spec=carro(id,cfg);phys=physicsFor(CAR[id],cfg);G.base=physicsFor(CAR[id],cfg,true);
@@ -183,8 +193,8 @@ function start(mode,testId){
  G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.penalty=0;G.n=0;
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
  SC.usa(mode==='free'||mode==='online');
- if(mode==='free')place(26,-649,Math.PI); // largada no posto
- else if(mode==='online'){const k=Rede.vaga()+Math.floor(Math.random()*7)*2;const v=[[26,-645.5],[26,-652],[22.5,-638.4],[29.5,-638.4],[26,-638.4],[18.8,-638.4],[33,-638.4],[26,-659]][k%8];place(v[0],v[1],Math.PI)}
+ if(mode==='free')place(26,-649,-Math.PI/2); // largada no posto
+ else if(mode==='online'){const k=Rede.vaga()+Math.floor(Math.random()*7)*2;const v=[[23,-649],[30,-649],[21,-641.5],[28,-641.5],[21,-637.5],[28,-637.5],[23,-656.3],[30,-656.3]][k%8];place(v[0],v[1],-Math.PI/2)}
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
@@ -341,16 +351,17 @@ function fazCabine(){const g=new THREE.Group(),c=S.cars[S.sel]||{color:'#888888'
  add(bx(1.2,.05,.16),m,0,1.42,.08);add(bx(.24,.07,.02),mat(0x5b6570),0,1.32,.3);
  const v=new THREE.Group(),r=new THREE.Group();v.position.set(.36,.86,.46);v.rotation.x=.42;r.add(new THREE.Mesh(new THREE.TorusGeometry(.17,.016,10,32),m2),new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.03,18).rotateX(Math.PI/2),m2));for(const a of[0,2.1,4.2]){const o=new THREE.Mesh(bx(.03,.16,.014),m2);o.position.set(Math.sin(a+Math.PI)*.085,Math.cos(a+Math.PI)*.085,0);o.rotation.z=-(a+Math.PI);r.add(o)}v.add(r);g.add(v);g.userData={volante:r,id:car};car.add(g);return g}
 function cycleCam(){camLivre.yaw=camLivre.pit=0;S.set.cam=(S.set.cam+1)%3;camPos=null;save()}
+let camLad=0;
 function updateCamera(dt){
  const fx=Math.sin(P.h),fz=Math.cos(P.h),v=Math.abs(P.vf);
- car.position.set(P.x,0,P.z);car.rotation.y=P.h;
+ inclina(car,P.x,P.z,P.h,P.y);
  const U=car.userData;
  const vib=(P.lim||P.two?.004:0)*(Math.random()-.5);
  U.body.rotation.z+=((P.ayf||0)*.0052*(spec.cg/.5)+vib-U.body.rotation.z)*Math.min(1,dt*9);
  U.body.rotation.x+=(-(P.axf||0)*.0042-U.body.rotation.x)*Math.min(1,dt*8);
  U.wheels.forEach((w,i)=>{w.spin.rotation.x+=w.sg*Math.max(-34,Math.min(34,(P.w?P.w[i]:0)))*dt;if(w.front)w.g.rotation.y=P.steer});
  luzesCarro(car,S.set.time!=='dia',P.brk);Rede.desenha(dt);
- beam.position.set(P.x+fx*16,.1,P.z+fz*16);beam.rotation.y=P.h+Math.PI;
+ {const a=alt(P.x+fx*16,P.z+fz*16);beam.rotation.order='YXZ';beam.position.set(P.x+fx*16,a+.12,P.z+fz*16);beam.rotation.set(Math.atan((alt(P.x+fx*28,P.z+fz*28)-alt(P.x+fx*4,P.z+fz*4))/24),P.h+Math.PI,0)}
  let d=camPos===null?0:Math.atan2(Math.sin(P.h-camH),Math.cos(P.h-camH));
  camH=camPos===null?P.h:camH+d*Math.min(1,dt*5);camPos=true;
  const mode=S.set.cam,back=mode===1?12:7,up=mode===1?5.2:2.6,portrait=camera.aspect<1;
@@ -358,9 +369,10 @@ function updateCamera(dt){
  const sh=G.shake;G.shake=Math.max(0,G.shake-dt*1.8);
  if(cabine&&cabine.userData.id!==car)cabine=null;if(cabine)cabine.visible=mode===2;
  if(mode===2){if(!cabine)cabine=fazCabine();cabine.userData.volante.rotation.z=-P.steer*5;cabine.rotation.z=U.body.rotation.z*.6;cabine.rotation.x=U.body.rotation.x*.6;
-  const ex=.36,ez=-.12;camera.position.set(P.x+fz*ex+fx*ez,1.17,P.z-fx*ex+fz*ez);const a=P.h+camLivre.yaw;camera.lookAt(camera.position.x+Math.sin(a)*20,.1-camLivre.pit*14,camera.position.z+Math.cos(a)*20)}
+  const ex=.36,ez=-.12;car.updateMatrixWorld();const a=camLivre.yaw,M=car.matrixWorld;camera.up.set(0,1,0).transformDirection(M);camera.position.set(ex,1.17,ez).applyMatrix4(M);camera.lookAt(new THREE.Vector3(ex+Math.sin(a)*20,.1-camLivre.pit*14,ez+Math.cos(a)*20).applyMatrix4(M))}
  else{const a=camH+camLivre.yaw,bx=Math.sin(a),bz=Math.cos(a),k=(portrait?1.25:1)*camLivre.zoom,ds=Math.hypot(back,up)*k,el=Math.max(.04,Math.min(1.4,Math.atan2(up,back)+camLivre.pit)),fr=4*Math.max(0,Math.cos(camLivre.yaw))*Math.max(0,1-Math.abs(camLivre.pit));
-  camera.position.set(P.x-bx*Math.cos(el)*ds,Math.max(.35,Math.sin(el)*ds),P.z-bz*Math.cos(el)*ds);camera.lookAt(P.x+bx*fr,(portrait?0:-.25)+(4-fr)*.2,P.z+bz*fr)}
+  const lad=(alt(P.x+bx*5,P.z+bz*5)-alt(P.x-bx*5,P.z-bz*5))/10;camLad+=(lad-camLad)*Math.min(1,dt*4);const X=P.x-bx*Math.cos(el)*ds,Z=P.z-bz*Math.cos(el)*ds;camera.up.set(0,1,0);
+  camera.position.set(X,Math.max(alt(X,Z)+.35,P.y+Math.sin(el)*ds-camLad*ds*.8),Z);camera.lookAt(P.x+bx*fr,P.y+camLad*fr+(portrait?0:-.25)+(4-fr)*.2,P.z+bz*fr)}
  camera.position.x+=(Math.random()-.5)*sh;camera.position.y+=(Math.random()-.5)*sh;
  U.body.visible=mode!==2;
  const fov=(portrait?72:mode===2?66:55)+Math.min(16,v*.2);

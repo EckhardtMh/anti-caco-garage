@@ -97,11 +97,11 @@ const Rede=(()=>{
     if(n&&T>=a.t){const k=(T-a.t)/Math.max(1,n.t-a.t),d=(n.t-a.t)/1000,k2=k*k,k3=k2*k,H=(p,v,q,w)=>p*(2*k3-3*k2+1)+v*d*(k3-2*k2+k)+q*(3*k2-2*k3)+w*d*(k3-k2);
      const salto=Math.hypot(n.x-a.x,n.z-a.z)>25;x=salto?n.x:H(a.x,a.vx,n.x,n.vx);z=salto?n.z:H(a.z,a.vz,n.z,n.vz);h=a.h+(n.h-a.h)*k}
     else{const e=Math.max(0,Math.min(.35,(T-a.t)/1000));x=a.x+a.vx*e;z=a.z+a.vz*e;h=a.h+a.r*e}
-    const s=n||a,v=s.vx*Math.sin(h)+s.vz*Math.cos(h),U=o.m.userData;o.x=x;o.z=z;o.h=h;o.v=v;o.m.position.set(x,0,z);o.m.rotation.y=h;
+    const s=n||a,v=s.vx*Math.sin(h)+s.vz*Math.cos(h),U=o.m.userData;o.x=x;o.z=z;o.h=h;o.v=v;inclina(o.m,x,z,h);
     U.wheels.forEach(w=>{w.spin.rotation.x+=w.sg*Math.max(-34,Math.min(34,v/U.R))*dt;if(w.front)w.g.rotation.y=s.st});luzesCarro(o.m,s.f&4,s.f&1);if(U.flame)U.flame.visible=!!(s.f&8);
     if(s.sk>.3&&Math.random()<dt*22){const u=smoke[smokeI++%smoke.length];u.position.set(x-Math.sin(h)*1.3+R2(-.6,.6),.25,z-Math.cos(h)*1.3+R2(-.6,.6));u.userData.life=.8;u.userData.v=[0,0];u.visible=true}}},
   nomes(){const w=$('nomes');if(!on){if(w.firstChild)w.innerHTML='';return}const t=performance.now(),v=new THREE.Vector3();
-   for(const o of outros.values()){if(!o.m)continue;let e=o.et;if(!e||!e.parentNode){e=o.et=document.createElement('div');w.append(e)}v.set(o.x,1.95,o.z).project(camera);const d=Math.hypot(o.x-P.x,o.z-P.z);
+   for(const o of outros.values()){if(!o.m)continue;let e=o.et;if(!e||!e.parentNode){e=o.et=document.createElement('div');w.append(e)}v.set(o.x,o.m.position.y+1.95,o.z).project(camera);const d=Math.hypot(o.x-P.x,o.z-P.z);
     if(v.z>1||d>220){e.style.display='none';continue}e.style.display='';e.style.left=(v.x*.5+.5)*innerWidth+'px';e.style.top=(-v.y*.5+.5)*innerHeight+'px';const f=o.fala&&o.fala[1]>t?o.fala[0]:'',k=o.nome+f;if(e.dataset.k!==k){e.dataset.k=k;e.textContent='';if(f){const b=document.createElement('b');b.textContent=f;e.append(b)}e.append(o.nome)}}
    for(const e of[...w.children])if(![...outros.values()].some(o=>o.et===e))e.remove()},
   mapa(c,X,Z){if(!on)return;c.fillStyle='#4fb3ff';for(const o of outros.values()){c.beginPath();c.arc(X(o.x),Z(o.z),8,0,7);c.fill()}}

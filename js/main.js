@@ -21,7 +21,7 @@ function frame(now){
   if(side){if(narrow){oy=h*.26;dist=Math.max(8,6.2/(w/h))}else ox=Math.min(390,w*.5)/2}
   else if(UI==='menu'){if(narrow){oy=h*.16;dist=Math.max(8,6.2/(w/h))}else ox=-w*.16}
   camera.fov=45;camera.setViewOffset(w,h,ox,oy,w,h);
-  const cp=Math.cos(orbit.pitch);camera.position.set(Math.sin(orbit.yaw)*cp*dist,.8+Math.sin(orbit.pitch)*dist,Math.cos(orbit.yaw)*cp*dist);camera.lookAt(0,.6,0);
+  if(car){car.rotation.x=car.rotation.z=0;car.position.y=0}camera.up.set(0,1,0);const cp=Math.cos(orbit.pitch);camera.position.set(Math.sin(orbit.yaw)*cp*dist,.8+Math.sin(orbit.pitch)*dist,Math.cos(orbit.yaw)*cp*dist);camera.lookAt(0,.6,0);
   renderer.render(gar,camera);camera.clearViewOffset();
  }
 }

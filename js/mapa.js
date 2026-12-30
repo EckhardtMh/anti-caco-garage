@@ -4,7 +4,7 @@ const Mapa=(()=>{
  const cx=el('div'),cv=document.createElement('canvas'),bar=el('div'),t=cv.getContext('2d');cx.id='mapao';cv.width=cv.height=1400;bar.id='mapao_b';cx.append(bar,cv);document.body.append(cx);
  const LUG=[['⛽ Posto',26,-649,1],['🗿 Monumento',-14.5,-655],['🏛️ Praça da Bandeira',-13,-400],['🌳 Praça Getúlio Vargas',-11,60],['⛪ Catedral',68,150]];
  const {LX,LZ,nomes,ruas,areas,pred}=SCS,k=1400/(2*LZ),X=x=>700+x*k,Z=z=>700+z*k;let ab=false,fundo=null,tm=0;
- const vai=(x,z,fixo)=>{const a=fixo?[x,z,Math.PI]:SC.perto(x,z,P.h);place(a[0],a[1],a[2]);camPos=null;fecha()};
+ const vai=(x,z,fixo)=>{const a=fixo?[x,z,-Math.PI/2]:SC.perto(x,z,P.h);place(a[0],a[1],a[2]);camPos=null;fecha()};
  LUG.forEach(([n,x,z,f])=>{const b=el('button');b.textContent=n;b.onclick=()=>vai(x,z,f);bar.append(b)});{const b=el('button');b.textContent='✕ Fechar';b.onclick=()=>fecha();bar.append(b)}
  function base(){const c=document.createElement('canvas');c.width=c.height=1400;const g=c.getContext('2d');g.fillStyle='#1a202b';g.fillRect(0,0,1400,1400);
   const pol=(p,cor)=>{g.fillStyle=cor;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(X(p[i]),Z(p[i+1]));g.fill()};

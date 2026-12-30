@@ -97,7 +97,7 @@ function estacionados(solids,rnd,lista){
  const pos=lista||[];if(!lista)for(const v of[-360,-180,180,360])for(let p=-500;p<500;p+=9){if(ALL.some(q=>Math.abs(p-q)<30)||rnd()>.14)continue;const s=rnd()<.5?1:-1,o=v+s*(halfW(v)-1.05);pos.push(rnd()<.5?[o,p,s>0?0:Math.PI,1]:[p,o,s>0?-Math.PI/2:Math.PI/2,0])}
  const d=new THREE.Object3D();ids.forEach((id,k)=>{const L=pos.filter((_,i)=>i%ids.length===k),c=makeCar(id,{...defCfg(id),ft:0,color:'#ffffff'},false,false);c.updateMatrixWorld(true);
   c.traverse(o=>{if(!o.isMesh)return;const pint=o.material===c.userData.mats.pintura,mt=pint?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.2,side:o.material.side}):o.material,m=new THREE.InstancedMesh(o.geometry,mt,L.length);
-   L.forEach(([x,z,h],i)=>{d.position.set(x,0,z);d.rotation.y=h;d.updateMatrix();m.setMatrixAt(i,d.matrix.clone().multiply(o.matrixWorld));if(pint)m.setColorAt(i,cor(cores[(i*5+k*3)%cores.length]))});m.frustumCulled=false;m.castShadow=!mt.transparent&&pint;m.receiveShadow=false;world.add(m)});
+   L.forEach(([x,z,h,,y=0,pt=0],i)=>{d.rotation.order='YXZ';d.position.set(x,y,z);d.rotation.set(pt,h,0);d.updateMatrix();m.setMatrixAt(i,d.matrix.clone().multiply(o.matrixWorld));if(pint)m.setColorAt(i,cor(cores[(i*5+k*3)%cores.length]))});m.frustumCulled=false;m.castShadow=!mt.transparent&&pint;m.receiveShadow=false;world.add(m)});
   for(const [x,z,,vert] of L){const a=FORMAS[id].W/2,b=FORMAS[id].L/2-.1;solids.push(vert?[x-a,z-b,x+a,z+b]:[x-b,z-a,x+b,z+a])}});
 }
 (function buildWorld(){
@@ -324,7 +324,7 @@ function ajustaSombras(){
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
 }
 function segueSol(){ // a área de sombra acompanha o carro
- const x=Math.round(P.x/2)*2,z=Math.round(P.z/2)*2;sun.position.set(x+SOL.x,SOL.y,z+SOL.z);sun.target.position.set(x,0,z);skyMesh.position.set(camera.position.x,0,camera.position.z);ceuMat.uniforms.t.value=performance.now()/1000;
+ const x=Math.round(P.x/2)*2,z=Math.round(P.z/2)*2;sun.position.set(x+SOL.x,(P.y||0)+SOL.y,z+SOL.z);sun.target.position.set(x,P.y||0,z);skyMesh.position.set(camera.position.x,P.y||0,camera.position.z);ceuMat.uniforms.t.value=performance.now()/1000;
 }
 const envs={};
 function setTime(t){
