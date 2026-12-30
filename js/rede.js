@@ -36,7 +36,7 @@ const Rede=(()=>{
  function recebe(id,p){
   if(!on||!p||!Array.isArray(p.e))return;if(!outros.has(id)&&outros.size>=15)return;
   const e=p.e,agora=performance.now();let o=outros.get(id);if(!o){o={id,buf:[],x:0,z:0,h:0,v:0,nome:'',m:null,ck:''};outros.set(id,o)}
-  const s={t:agora,x:N(e[0],-700,700),z:N(e[1],-700,700),h:N(e[2],-1e6,1e6),vx:N(e[3],-130,130),vz:N(e[4],-130,130),st:N(e[5],-1,1),f:N(e[6],0,255)|0,r:N(e[7],-20,20),sk:N(e[8],0,1),n:N(e[9],0,1e9)};
+  const s={t:agora,x:N(e[0],-9000,9000),z:N(e[1],-9000,9000),h:N(e[2],-1e6,1e6),vx:N(e[3],-130,130),vz:N(e[4],-130,130),st:N(e[5],-1,1),f:N(e[6],0,255)|0,r:N(e[7],-20,20),sk:N(e[8],0,1),n:N(e[9],0,1e9)};
   const u=o.buf[o.buf.length-1];if(!u||u.n!==s.n){o.buf.push(s);if(o.buf.length>12)o.buf.shift()}o.visto=agora;
   const c=p.c||{},k=JSON.stringify(c);if(k!==o.ck){o.ck=k;o.nome=txt(c.n,18)||'Piloto';
    const cfg={color:/^#[0-9a-f]{6}$/i.test(c.cor)?c.cor:'#cccccc',finish:FINISH.some(f=>f[0]===c.ac)?c.ac:'brilho',rim:RIMS.some(f=>f[0]===c.ro)?c.ro:'orig',size:N(c.ta,14,19,15),susp:N(c.su,-9,8),stick:STICKERS.some(f=>f[0]===c.ad)?c.ad:'none',turbo:c.tu?1:0,ft:c.ft?1:0};
