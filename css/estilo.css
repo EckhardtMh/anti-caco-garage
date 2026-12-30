@@ -129,3 +129,11 @@ input[type=text]{width:100%;font:inherit;font-size:16px;background:#1a2130;color
 }
 /* com pausa, configurações ou resultado abertos, o painel e os botões de dirigir somem (cobriam o "Voltar") */
 body:has(.screen.show) #hud,body:has(.screen.show) #nomes{visibility:hidden}
+
+/* oficina */
+.gru{margin:18px 0 2px;color:var(--acc);border-top:1px solid var(--line);padding-top:12px}
+.avm{font-size:13px;padding:6px 10px;margin-top:6px;border-left:3px solid var(--acc);background:rgba(255,255,255,.04);border-radius:4px}.avm.ruim{border-color:var(--bad)}.avm.bom{border-color:var(--ok)}
+canvas.dino{width:100%;display:block;margin-top:8px;background:#0b0e14;border-radius:8px}
+.passo{display:inline-flex;align-items:center;gap:6px}.passo button{width:34px;height:34px;padding:0;font-size:18px;touch-action:manipulation}.passo b{min-width:64px;text-align:center}
+.mapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px}.mapa>div{text-align:center;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 2px}.mapa small{color:var(--mut);display:block;font-size:12px}.mapa .passo{flex-direction:column-reverse;gap:3px}.mapa .passo b{min-width:0}
+button.pri small{color:#4a3b05!important}

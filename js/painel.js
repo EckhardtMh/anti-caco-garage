@@ -23,7 +23,7 @@ function drawDash(){
  c.textAlign='center';c.textBaseline='middle';
  c.fillStyle=P.rpm>phys.red*.92?'#ff5a4f':'#ffc21a';c.font='800 italic 100px "Barlow Condensed",sans-serif';c.fillText(P.gear<0?'R':P.gear,430,175);
  c.fillStyle='#eef1f6';c.font='700 68px "Barlow Condensed",sans-serif';c.fillText(Math.round(kmh),430,265);
- c.fillStyle='#9aa5b8';c.font='600 22px Barlow,sans-serif';c.fillText(S.set.gear==='auto'?'AUTO':'MANUAL',430,320);
+ c.fillStyle='#9aa5b8';c.font='600 22px Barlow,sans-serif';const al=phys.cfg&&phys.cfg.dano>=1?'QUEBROU':P.bate>.5?'BATE PINO':P.gas&&P.mot&&P.mot.falha>.05?'FALHANDO':P.emb&&P.gas?'EMBREAGEM':'';if(al)c.fillStyle='#ff5a4f';c.fillText(al||(S.set.gear==='auto'?'AUTO':'MANUAL'),430,320);
 }
 // painel digital (desenho próprio), usado no lugar dos ponteiros quando há injeção programável
 function drawDigital(){
@@ -46,14 +46,14 @@ function drawDigital(){
  for(let k=0;k<=rmax/1000;k++)c.fillText(k,x0+k*1000/rmax*440,104);
  c.fillStyle='#fff';c.font='800 italic 112px "Barlow Condensed",sans-serif';c.fillText(Math.round(kmh),260,177);
  c.fillStyle='#c9c9cc';c.font='600 20px Barlow,sans-serif';c.fillText('km/h',260,237);
- c.fillStyle=P.two?'#ffd400':P.lim||P.spin>.45?'#ff2a1f':'#ff7a00';c.font='700 34px "Barlow Condensed",sans-serif';
- c.fillText(P.two?'● 2-STEP ●':P.lim?'CORTE DE GIRO':P.spin>.45?'PATINANDO':phys.vtec&&P.rpm>5500?'VTEC':Math.round(P.rpm/10)*10+' rpm',260,264);
+ c.fillStyle=P.two?'#ffd400':P.bate>.5||P.lim||P.spin>.45?'#ff2a1f':'#ff7a00';c.font='700 34px "Barlow Condensed",sans-serif';
+ c.fillText(P.two?'● 2-STEP ●':phys.cfg&&phys.cfg.dano>=1?'MOTOR QUEBRADO':P.bate>.5?'DETONANDO':P.gas&&P.mot&&P.mot.falha>.05?'FALHANDO':P.emb&&P.gas?'EMBREAGEM':P.lim?'CORTE DE GIRO':P.spin>.45?'PATINANDO':phys.vtec&&P.rpm>5500?'VTEC':Math.round(P.rpm/10)*10+' rpm',260,264);
  c.fillStyle='#ffd400';c.font='800 italic 92px "Barlow Condensed",sans-serif';c.fillText(P.gear<0?'R':P.gear,80,326);
  const tile=(x,w,label,val,bg)=>{c.fillStyle=bg;rr(x,292,w,74,8);c.fill();c.fillStyle='#000';c.font='700 16px Barlow,sans-serif';c.fillText(label,x+w/2,307);c.font='700 40px "Barlow Condensed",sans-serif';c.fillText(val,x+w/2,340)};
  const solto=!P.gas&&P.rpm>1500,map=P.gas?Math.max(0,P.boost||0):solto?-.75:-.6; // relativa à atmosfera: aspirado no fundo = 0
  tile(140,148,'PRESSÃO bar',map.toFixed(2).replace('.',','),'#ff7a00');
- tile(296,90,'λ',(P.gas?.88-Math.min(1,P.boost||0)*.08:solto?1.3:1).toFixed(2).replace('.',','),'#19b34a');
- tile(394,90,'°C',Math.round(86+P.boost*6),'#19b34a');
+ tile(296,90,'λ',(P.gas?P.mot?P.mot.lam:.9:solto?1.3:1).toFixed(2).replace('.',','),'#19b34a');
+ P.egt=(P.egt||500)+((P.gas&&P.mot?P.mot.egt:480)-(P.egt||500))*.02;tile(394,90,'ESCAPE °C',Math.round(P.egt),P.egt>930?'#ff5a4f':'#19b34a');
  c.restore();
 }
 const mc=$('map').getContext('2d');

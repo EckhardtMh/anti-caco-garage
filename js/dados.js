@@ -1,5 +1,5 @@
 'use strict';
-/* ========== DADOS DOS CARROS, MOTORES E PEÇAS ==========
+/* ========== DADOS DOS CARROS, RODAS E ADESIVOS ==========
  Para incluir um carro novo: 1) uma linha aqui em CARS; 2) um desenho com o mesmo id em carros3d.js (FORMAS).
  hp cv · tq kgfm · rp/rt rotação da potência/torque máximos · gb relações das marchas · fd diferencial
  v km/h · kg · tr tração (fwd, rwd, awd) · ee entre-eixos · R raio do pneu · wd fração do peso na frente · cg altura do centro de massa
@@ -38,35 +38,6 @@ const RIMS=[['orig','Original',0],['cinco','Esportiva 5 raios',2200],['multi','M
 const SIZES=[14,15,16,17,18,19];
 const STICKERS=[['none','Nenhum',0],['clube','Anti Caco Caco Club',0],['faixas','Faixas de corrida',1800],['numero','Número 27',1200],['chamas','Chamas',2600],['raio','Raio',1500],['xadrez','Xadrez',1600],['estrelas','Estrelas',1400],['brasil','Faixa Brasil',2000]];
 
-// preparação: turbo, injeção programável e válvula de alívio
-const TURBO_FABRICA=['uno','supra','skyline','911','f40'];
 const BOVS=[['espirro','Espirro',0],['pssh','Alívio longo',1500],['flutter','Flutter (tu-tu-tu)',1500]];
-const MOTORES={
- ap18:{n:'AP 1.8',hp:105,tq:15.6,rp:5400,rt:3000,cyl:4,red:6000,snd:'gol',peso:125,price:8000},
- ea18t:{n:'1.8 Turbo 20V',hp:150,tq:21.4,rp:5700,rt:2000,cyl:4,red:6800,snd:'i4',peso:150,price:14000,turbo:true},
- c20xe:{n:'C20XE 2.0 16V',hp:150,tq:20,rp:6000,rt:4600,cyl:4,red:7000,snd:'c20xe',peso:140,price:18000},
- opala41:{n:'6 cil. 4.1 (Opala)',hp:171,tq:32.5,rp:4600,rt:2600,cyl:6,red:5200,snd:'opala',peso:230,price:16000},
- b16:{n:'B16 VTEC 1.6',hp:160,tq:15.3,rp:7600,rt:7000,cyl:4,red:8200,snd:'vtec',peso:120,price:20000,vtec:true},
- k20:{n:'K20 i-VTEC 2.0',hp:220,tq:21,rp:8000,rt:6100,cyl:4,red:8400,snd:'vtec',peso:140,price:30000,vtec:true},
- rb26:{n:'RB26DETT 2.6',hp:280,tq:40,rp:6800,rt:4400,cyl:6,red:8000,snd:'rb',peso:250,price:55000,turbo:true},
- ls3:{n:'LS3 V8 6.2',hp:430,tq:58.6,rp:5900,rt:4600,cyl:8,red:6600,snd:'v8',peso:210,price:60000},
- jz:{n:'2JZ-GTE 3.0',hp:330,tq:44,rp:5600,rt:4000,cyl:6,red:7200,snd:'jz',peso:270,price:65000,turbo:true}
-};
-const motorDe=(id,cfg)=>{
- const c=CAR[id],m=MOTORES[cfg.motor];
- return m?m:{n:'Original',hp:c.hp,tq:c.tq,rp:c.rp,rt:c.rt,cyl:c.cyl,red:c.red,turbo:TURBO_FABRICA.includes(id),vtec:id==='civic',snd:id==='civic'?'vtec':id==='santana'?'gol':null};
-};
-const pesoCom=(id,cfg)=>{const c=CAR[id],m=MOTORES[cfg.motor];return m?c.kg-(id==='fusca'?100:c.cyl<=4?125:c.cyl<=8?220:250)+m.peso:c.kg};
-// carro como está montado: motor define cilindros, giro e ronco
-const carro=(id,cfg)=>{const e=motorDe(id,cfg);return{...CAR[id],cyl:e.cyl,red:e.red,snd:e.snd,vtec:!!e.vtec,hp:e.hp,kg:pesoCom(id,cfg)}};
-const limites=(id,cfg)=>{const red=motorDe(id,cfg).red;return[red-1500,red+(cfg.forj?2000:500)]};
-const corteDe=(id,cfg)=>{const [a,b]=limites(id,cfg);return cfg.ft&&cfg.corte?Math.max(a,Math.min(b,cfg.corte)):motorDe(id,cfg).red};
-const prep=(id,cfg)=>{ // extra: pressão que soma potência · som: pressão usada nos efeitos
- const e=motorDe(id,cfg),extra=cfg.turbo?(cfg.ft?Math.min(cfg.boost||.8,cfg.forj?2.5:1.2):.5):0;
- const red=corteDe(id,cfg),nat=1+(cfg.comando?.08:0)+(cfg.escape?.05:0);
- // cada 1 bar soma cerca de 85% da potência aspirada; motor que já é turbo ganha 50%
- const ganho=e.turbo?.5:.85,base=e.hp*nat*(1+Math.max(0,red/e.red-1)*.25),cv=base*(1+extra*ganho);
- return{red,extra,ganho,base,cv,e,vtec:!!e.vtec,motorRed:e.red,som:cfg.turbo?extra+(e.turbo?.4:0):e.turbo?.7:0,ft:!!cfg.ft,bov:cfg.bov||'espirro',nat,comando:!!cfg.comando,pneu:!!cfg.pneu};
-};
-const defCfg=id=>({color:CAR[id].color,finish:'brilho',rim:'orig',size:CAR[id].hp>250?18:14,susp:0,stick:'none',own:{},...(CAR[id].fabrica||{})});
-if(typeof module!=='undefined')module.exports={CARS,CAR,MOTORES,prep,motorDe,pesoCom,defCfg,carro};
+// motor, peças de preparação e acerto ficam em motor.js
+if(typeof module!=='undefined')module.exports={CARS,CAR};

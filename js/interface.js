@@ -56,7 +56,7 @@ function cost(){ // itens do rascunho ainda não adquiridos
 }
 function renderGarage(){
  const tabs=$('garTabs');tabs.innerHTML='';
- [['carros','Carros'],['pintura','Pintura'],['rodas','Rodas'],['susp','Suspensão'],['adesivos','Adesivos'],['prep','Preparação'],['ficha','Ficha']].forEach(([k,n])=>tabs.append(el('button',garTab===k?'on':'',n,()=>{garTab=k;renderGarage()})));
+ [['carros','Carros'],['pintura','Pintura'],['rodas','Rodas'],['susp','Suspensão'],['adesivos','Adesivos'],['prep','Peças'],['acerto','Acerto'],['ficha','Ficha']].forEach(([k,n])=>tabs.append(el('button',garTab===k?'on':'',n,()=>{garTab=k;renderGarage()})));
  const b=$('garBody'),cur=S.cars[S.sel];b.innerHTML='';
  const lbl=t=>b.append(el('div','lbl',t));
  const grid=()=>{const g=el('div','grid');b.append(g);return g};
@@ -85,37 +85,8 @@ function renderGarage(){
   lbl('Mais baixo: mais aderência nas curvas. Mais alto: visual aventureiro, um pouco menos de aderência.');
  }
  if(garTab==='adesivos'){lbl('Adesivos');const g=grid();STICKERS.forEach(([k,n,p])=>item(g,'stick',k,n,p))}
- if(garTab==='prep'){
-  const id=S.sel,m=prep(id,cur),fab=!!motorDe(id,cur).turbo;
-  const set=(k,v,price)=>{if(price){S.money-=price;sfx.coin()}cur[k]=draft[k]=v;save();wallet();renderGarage()};
-  const buy=(k,name,price,desc)=>{lbl(desc);const x=el('button',cur[k]?'on':'',cur[k]?name+' instalado ✓':S.money<price?name+' · faltam '+brl(price-S.money):'Instalar '+name+' · '+brl(price),()=>{set(k,1,price)});x.disabled=!cur[k]&&S.money<price;if(cur[k])x.onclick=null;x.style.width='100%';b.append(x)};
-  b.append(el('h3','',`Potência estimada: ${Math.round(m.cv)} cv · ${pesoCom(id,cur)} kg`));
-  lbl('— Trocar o motor (potência sem preparação) —');{const g=grid();g.style.gridTemplateColumns='repeat(auto-fill,minmax(150px,1fr))';
-   [['orig',{n:'Original',hp:CAR[id].hp,price:0}],...Object.entries(MOTORES)].forEach(([k,e])=>{const on=(cur.motor||'orig')===k,have=k==='orig'||cur.own['motor:'+k];
-    g.append(el('button',on?'on':'',`${e.n}<small>${e.hp} cv · ${on?'instalado':have?'disponível':brl(e.price)}</small>`,()=>{
-     if(on)return;if(!have){if(S.money<e.price){toast('Faltam '+brl(e.price-S.money));return}S.money-=e.price;sfx.coin();cur.own['motor:'+k]=draft.own['motor:'+k]=1}
-     cur.motor=draft.motor=k==='orig'?null:k;delete cur.corte;delete draft.corte;save();wallet();renderGarage();sfx.preview(carro(id,cur),prep(id,cur))}))})}
-  lbl('— Turbo e injeção —');
-  buy('turbo','Kit turbo',12000,fab?'Este motor já é turbo de fábrica. O kit aumenta a pressão.':'Adiciona turbina, intercooler e o som de espirro.');
-  buy('ft','FuelTech',8000,'Injeção programável: painel digital no lugar dos ponteiros, ajuste de pressão e 2-step com fogo no escape.');
-  lbl('— Motor e tração —');
-  buy('forj','Motor forjado',18000,'Pistões e bielas reforçados: libera pressão acima de 1,2 bar.');
-  buy('comando','Comando bravo',6000,'+8% de potência e marcha lenta embaralhada.');
-  buy('escape','Escape dimensionado',4000,'+5% de potência.');
-  buy('pneu','Pneus de arrancada',5000,'Seguram melhor o carro: patina bem menos.');
-  if(cur.ft&&cur.turbo){lbl('Pressão do turbo (acima de 0,7 bar o carro começa a patinar na saída)');const g=grid();[.5,.8,1.2,1.6,2,2.5].forEach(v=>{const lock=v>1.2&&!cur.forj,x=el('button',m.extra===v?'on':'',v.toFixed(1).replace('.',',')+' bar'+(lock?'<small>🔒 forjado</small>':''),()=>set('boost',v));x.disabled=lock;g.append(x)})}
-  lbl('— Corte de giro —');
-  if(cur.ft){const [mn,mx]=limites(id,cur),out=el('h3','',''),inp=el('input');inp.type='range';inp.min=mn;inp.max=mx;inp.step=100;inp.value=m.red;inp.id='corte';
-   const txt=v=>out.textContent=v+' rpm'+(v===m.motorRed?' (padrão do motor)':'');txt(m.red);
-   inp.oninput=()=>txt(+inp.value);inp.onchange=()=>set('corte',+inp.value);b.append(out,inp);
-   lbl('Cortar mais alto estica as marchas e dá um pouco mais de potência'+(cur.forj?'.':'; o motor forjado libera até '+(m.motorRed+2000)+' rpm.'))}
-  else lbl('Instale a FuelTech para escolher em que rotação o motor corta.');
-  lbl(m.som?'Som do espirro (toque para ouvir)':'Som do espirro (instale o turbo para usar)');const g=grid();
-  BOVS.forEach(([k,n,p])=>{const have=!p||cur.own['bov:'+k];g.append(el('button',m.bov===k&&m.som?'on':'',`${n}<small>${have?(m.bov===k&&m.som?'instalado':'disponível'):brl(p)}</small>`,()=>{
-   sfx.init();sfx.bov(k,m.som||1);if(!m.som)return;
-   if(have)set('bov',k);else if(S.money>=p){cur.own['bov:'+k]=draft.own['bov:'+k]=1;set('bov',k,p)}else toast('Faltam '+brl(p-S.money))}))});
-  if(cur.ft)lbl('2-step: parado, segure o freio de mão e o acelerador, depois solte o freio de mão. Nas largadas, basta acelerar na contagem.');
- }
+ if(garTab==='prep')Oficina.pecas(b,S.sel,cur);
+ if(garTab==='acerto')Oficina.acerto(b,S.sel,cur);
  if(garTab==='ficha'){
   b.innerHTML=statsHTML({...carro(S.sel,cur),hp:Math.round(prep(S.sel,cur).cv)});lbl('Seus recordes com este carro');
   [['race1','Corrida Centro','s'],['race2','Anel Viário','s'],['radar','Radar','km/h'],['drag','400 m','s'],['accel','0–100','s'],['brake','Frenagem','m'],['slalom','Slalom','s']].forEach(([k,n,u])=>{const v=S.best[k+':'+S.sel];b.append(el('div','row',`<span>${n}</span><b>${v===undefined?'—':(u==='s'?fmt(v):v+' '+u)}</b>`))});

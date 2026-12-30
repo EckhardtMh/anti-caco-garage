@@ -5,6 +5,7 @@ const fresh=()=>({money:20000,xp:0,sel:'santana',cars:{santana:defCfg('santana')
 let S=fresh(),canSave=true;
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.cars){S=Object.assign(S,r);S.set=Object.assign(fresh().set,r.set)}}catch(e){canSave=false}
 if(!S.cars.santana){S.cars.santana=defCfg('santana');S.sel='santana'}
+for(const k in S.cars)if(CAR[k])S.money+=converteCfg(S.cars[k],k);
 for(const k in S.cars)if(!CAR[k]){S.money+=({maverick:68000,m3:170000,f40:650000,aventador:850000})[k]||0;delete S.cars[k]} // carro que saiu do jogo: devolve o valor
 if(S.cars.royale&&S.cars.royale.color==='#2c3f35')S.cars.royale.color='#25292e'; // cor de fábrica antiga (verde) vira chumbo
 if(!S.cars[S.sel])S.sel='fusca';

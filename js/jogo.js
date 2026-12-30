@@ -39,10 +39,10 @@ function shift(d){
 let wasBrake=false,impactCd=0,wasLoad=false,popT=0;
 function turboStep(dt,gas,launch){ // enche a turbina e solta o espirro ao aliviar ou trocar de marcha
  if(!phys.som){P.boost=0;return}
- const load=gas>.4&&(launch||P.cut<=0),r=P.rpm/phys.red;
- const target=load?phys.som*(launch?.8:Math.max(0,Math.min(1,(r-.22)/.35))):0;
+ const load=gas>.4&&(launch||P.cut<=0);
+ const target=load?phys.bar(P.gear)*(launch?.8:phys.enche(P.rpm)):0;
  if(wasLoad&&!load&&P.boost>.2)sfx.bov(phys.bov,P.boost);
- wasLoad=load;P.boost+=(target-P.boost)*Math.min(1,dt*(target>P.boost?(phys.ft?4:2.4):9));sfx.turbo(P.boost);
+ wasLoad=load;P.boost+=(target-P.boost)*Math.min(1,dt*(target>P.boost?phys.rapida:9));sfx.turbo(P.boost);
 }
 const naRua=(x,z)=>SC.on?SC.rua(x,z):ALL.some(v=>Math.abs(x-v)<halfW(v)+4.2||Math.abs(z-v)<halfW(v)+4.2);
 const buzina=()=>{sfx.beep(false);Rede.on&&Rede.fala('📯')};
@@ -55,13 +55,14 @@ function step(dt){
  if(auto){if(P.gear>0&&brk>.1&&gas<.1&&vf<.6)P.gear=-1;else if(P.gear<0&&gas>.1&&brk<.1&&vf>-.6)P.gear=1;if(P.gear<0)[gas,brk]=[brk,gas]}
  P.cut-=dt;turboStep(dt,gas,two);
  if(counting||two||revving){ // motor solto: 2-step ou corte de giro
-  const alvo=two?phys.red*(.62+(Math.random()-.5)*.1):gas>.5?phys.red*1.03:850;P.rpm+=(alvo-P.rpm)*Math.min(1,dt*(alvo>P.rpm?7:5));
+  const alvo=two?phys.two*(1+(Math.random()-.5)*.12):gas>.5?phys.red*1.03:850;P.rpm+=(alvo-P.rpm)*Math.min(1,dt*(alvo>P.rpm?7:5));
   P.corte=Math.max(0,(P.corte||0)-dt);if(P.rpm>=phys.red){P.rpm=phys.red*.94;P.corte=.05;sfx.pop()}P.lim=!two&&P.rpm>phys.red*.9;
   if(two){popT-=dt;if(popT<=0){sfx.pop();popT=.06+Math.random()*.09;P.flame=.055+Math.random()*.04}}
   P.vx=P.vz=P.vf=P.r=0;P.w=[0,0,0,0];P.sk=[0,0,0,0];P.gas=gas;P.brk=false;P.spin=0;P.slip=0;P.pronto=two;sfx.engine(true,P.rpm,P.corte>0?0:gas,spec,P.corte>0);sfx.skid(0);return}
  if(auto&&!hand&&Math.abs(P.beta||0)<.5){const m=cambioAuto(P,phys,gas,dt);if(m>0)sfx.shift()}
  const inp={gas,brk,hand,dir,assist:S.set.ass,auto,piso:naRua(P.x,P.z)?1:.62};
  relevoAntes();const n=Math.max(1,Math.ceil(dt*300)),h=dt/n;let limAnt=P.corte>0;for(let i=0;i<n;i++)dinamica(P,phys,inp,h);relevoDepois(dt);
+ Desgaste.passo(dt,gas);
  if(P.corte>0&&!limAnt){sfx.pop();if(phys.ft)P.flame=.05}
  if(phys.comando&&gas<.1&&Math.abs(vf)<2)P.rpm=1050+Math.sin(performance.now()/70)*180;
  P.odo=(P.odo||0)+Math.abs(P.vf)*dt;collide(dt);
@@ -194,7 +195,7 @@ const HEADING_E=Math.PI/2;
 function place(x,z,h){P.x=x;P.z=z;P.h=h;P.y=alt(x,z);P.vy=0;P.ar=false;P.svy=undefined;P.vx=P.vz=P.vf=0;P.steer=0;P.gear=1;P.rpm=900;P.cut=0;P.boost=0;zeraDinamica(P);P.maxK=0;P.beta=0;P.vl=0;P.two=false;wasLoad=false;sfx.turbo(0);P.pau=false;P.lim=false;P.limT=0;P.odo=0;P.spin=0;P.flame=0;P.arm=0;P.turn=0;P.giros=0;lastWheel=[null,null,null,null]}
 function start(mode,testId){
  sfx.stopPreview();clearRun();clearFx();G.mode=mode;G.testId=testId||null;
- const id=testId||S.sel,cfg=S.cars[id]||defCfg(id);spec=carro(id,cfg);phys=physicsFor(CAR[id],cfg);G.base=physicsFor(CAR[id],cfg,true);
+ const id=testId||S.sel,cfg=S.cars[id]||defCfg(id);spec=carro(id,cfg);phys=physicsFor(CAR[id],cfg);phys.cfg=cfg;P.mot=null;P.bate=0;P.emb=false;G.base=physicsFor(CAR[id],cfg,true);
  if(car){world.remove(car);disposeTree(car)}car=makeCar(id,cfg);world.add(car);
  if(!mode.startsWith('online'))Rede.sai();
  G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.penalty=0;G.n=0;

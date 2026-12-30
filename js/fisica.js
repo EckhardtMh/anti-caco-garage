@@ -14,7 +14,7 @@ const magica=s=>Math.sin(MF_C*Math.atan(MF_B*s));
  O último corrige potência declarada em SAE bruta (Opala, Maverick, Fusca, Chevette): na roda chegava bem menos. */
 const CAL={fusca:[.4,1,1.17,.97],chevette:[.36,1,1.17,.93],opala:[.42,1,1.05,.7],maverick:[.4,1,1.05,.78],santana:[.26,1.09],royale:[.32,1.07],saveiro:[.3,1.05],gol:[.24,1.07],kadett:[.24,1.07],uno:[.18,1.08,1.25],a3:[.17,1.12,1.3],civic:[.1,1.07,1.35],e30:[.15,1.08],m3:[.12,1.14,1.25],supra:[.1,1.13,1.45],skyline:[.1,1.12,1.4],mustang:[.09,1.18,1.4],'911':[.03,1.14,1.6],f40:[.14,1.12,1.3],aventador:[.05,1.18,1.4]};
 function physicsFor(s,cfg,stock,deps){ // junta carro + preparação nos números que a simulação usa
- const m=stock?{extra:0,som:0,ft:false,nat:1,ganho:0,base:s.hp,cv:s.hp,red:s.red,motorRed:s.red,e:s,pneu:false}:prep(s.id,cfg);
+ const m=stock?{som:0,fab:0,ft:false,base:s.hp,cv:s.hp,red:s.red,motorRed:s.red,e:s}:prep(s.id,cfg);
  const e=m.e,kg=(stock?s.kg:pesoCom(s.id,cfg))+75; // + motorista
  const ef={fwd:.9,rwd:.87,awd:.84}[s.tr],vm=s.v/3.6,susp=stock?0:cfg.susp,size=stock?15:cfg.size;
  const aero=s.aero||Math.max(.25,((s.hp*735.5*ef*.985)/vm-.013*(s.kg+75)*GR)/(vm*vm)); // ½·ρ·Cd·A que dá a velocidade máxima de fábrica
@@ -23,21 +23,20 @@ function physicsFor(s,cfg,stock,deps){ // junta carro + preparação nos número
  // potência/torque reais do motor + ganho de preparação
  const cal=CAL[s.id]||[.18],k=m.base/e.hp*(cal[3]||1),tq=e.tq*GR*k,wp=e.rp*Math.PI/30,tp=Math.min(tq*.99,m.base*735.5/wp);
  const ph={vmax:Math.cbrt(m.cv/s.hp)*vm,aero,mu,grip:mu*GR,brake:mu*GR*.97,m:kg,ef,tr:s.tr,gb:s.gb,fd:s.fd,R:s.R,a,b,L,track,cg,lsd:s.lsd,cl:s.cl||0,
-  Iz:kg*(a*b*.98+.05),tq,tp,rt:e.rt,rp:e.rp,troca:cal[0],muF:cal[1]||1.1,muX:Math.max(m.pneu?1.42:0,cal[2]||1.17),lim:s.lim&&!m.ft?s.lim/3.6:0,awdF:.32,abs:true,up:Math.cbrt(m.cv/s.hp),W:m.base*735.5*ef,...m};
+  Iz:kg*(a*b*.98+.05),tq,tp,rt:e.rt,rp:e.rp,troca:cal[0],muF:cal[1]||1.1,muX:cal[2]||1.17,lim:s.lim&&!m.ft?s.lim/3.6:0,awdF:.32,abs:true,up:Math.cbrt(m.cv/s.hp),W:m.base*735.5*ef,...m};
  /* suspensão: molas pela frequência natural (carro de rua ~1,3 Hz), amortecedor, barra estabilizadora */
  const duro=1+Math.max(0,-susp)*.06,esporte=s.mu>=.95?1.25:1,fq=1.25*Math.sqrt(duro)*esporte,mf=kg*b/L/2,mt=kg*a/L/2;
  const kf=mf*(6.283*fq)**2,kt=mt*(6.283*fq*1.1)**2,rf=s.tr==='fwd'?.66:s.tr==='awd'?.6:.6,rolF=kf*track*track/2,rolT=kt*track*track/2,tot=Math.max(rolF/rf,rolT/(1-rf))*(1+.15*(duro-1));
  ph.s={k:[kf,kt],c:[.68*Math.sqrt(kf*mf),.68*Math.sqrt(kt*mt)],barra:[Math.max(0,tot*rf-rolF),Math.max(0,tot*(1-rf)-rolT)],rf,Ir:kg*.3,Ia:kg*L*L*.2};
  // ângulo de deriva no pico: borracha e geometria da frente cedem mais que as de trás (sobesterço de fábrica)
  ph.AP=s.tr==='fwd'?[.158,.118]:s.tr==='awd'?[.15,.122]:[.152,.12];
- ph.gears=s.gb.map(g=>ph.red*Math.PI/30/(g*s.fd)*s.R);return ph;
+ if(!stock){ // peças: ver motor.js
+  const N=k=>cfg[k]||0,cu=curvaDe(s.id,cfg),calc=motorCalc(s.id,cfg);ph.rt=cu.rt;ph.rp=cu.rp;ph.motor=calc;ph.mult=(rpm,bar)=>calc(rpm,bar).mult;ph.bar=g=>barAlvo(s.id,cfg,g);ph.enche=rpm=>enchimento(s.id,cfg,rpm);ph.rapida=N('turbo')?[0,4.5,3.2,2.2][N('turbo')]:2.4;
+  ph.capEmb=tq*[1.4,2.3,6][N('emb')];ph.ie=N('volante')?.6:1;ph.fd*=[1,.92,1.08,1.16][N('rel')];if(N('lsd'))ph.lsd=Math.max(ph.lsd,.55);if(N('cambio'))ph.troca*=.6;if(N('freio'))ph.muF*=1.06;
+  if(N('pneu')===1){ph.mu*=1.07;ph.grip*=1.07;ph.brake*=1.07}if(N('pneu')===2)ph.muX=Math.max(1.42,ph.muX*1.08);ph.two=cfg.ft?acDe(s.id,cfg).two:0;ph.tLim=forcaMax(s.id,cfg)*GR*k;ph.seguro=s.red+(N('forj')?2100:600)}
+ ph.gears=s.gb.map(g=>ph.red*Math.PI/30/(g*ph.fd)*s.R);return ph;
 }
-function torque(ph,rpm){ // N·m com acelerador no fundo, sem o turbo extra
- const {tq,tp,rt,rp}=ph;
- if(rpm<rt){const x=clampF((rt-rpm)/(rt-600),0,1);return tq*(1-.42*x*x)}
- if(rpm<rp){const x=(rpm-rt)/(rp-rt);return tq+(tp-tq)*x*x*(1.6-.6*x)}
- return Math.max(tp*.4,tp*(1-1.5*(rpm/rp-1)-1.5*(rpm/rp-1)**2));
-}
+const torque=(ph,rpm)=>curvaTorque(ph,rpm); // N·m com acelerador no fundo, motor original
 function zeraDinamica(P){P.sy=P.sv=P.arf=P.arfv=P.rol=P.rolv=P.axs=P.ays=0;P.az=0;P.tl=[0,0,0,0];P.r=0;P.w=[0,0,0,0];P.axf=0;P.ayf=0;P.thr=0;P.absK=[1,1,1,1];P.tc=1;P.sk=[0,0,0,0];P.kap=[0,0,0,0];P.Fz=[0,0,0,0];P.vx=P.vz=P.vf=0;P.clutch=0;P.corte=0;P.lim=false}
 
 /* inp: gas 0..1, brk 0..1, hand bool, dir -1..1 (esquerda +), assist 0..2, piso (1 asfalto, <1 grama) */
@@ -81,8 +80,8 @@ function dinamica(P,ph,inp,dt){
  let Tc=0,preso=false;
  if(trocando){P.rpm+=(Math.max(idle,P.thr>.5?rpmW*1.02:rpmW)-P.rpm)*Math.min(1,dt*9)}
  else{
-  const cheio=torque(ph,Math.max(600,P.rpm))*(ph.som?1+ph.extra*ph.ganho*Math.min(1,P.boost/ph.som)*1:1);
-  const base=ph.som&&!ph.extra?.72+.28*Math.min(1,P.boost/ph.som):1; // turbo de fábrica: fraco até encher
+  const cheio=torque(ph,Math.max(600,P.rpm))*(ph.mult?ph.mult(P.rpm,P.boost||0):1);
+  const base=ph.fab?.72+.28*Math.min(1,(P.boost||0)/ph.fab):1; // turbo de fábrica: fraco até encher
   if(rpmW<saida-60&&(thr>.02||rpmW<idle)){ // embreagem patinando
    const inercia=P.rpm>saida*1.1?torque(ph,ph.rt)*.55:0;
    P.rpm+=(saida-P.rpm)*Math.min(1,dt*(P.rpm>saida?3.5:9));
@@ -92,6 +91,8 @@ function dinamica(P,ph,inp,dt){
    preso=true;P.rpm+=(clampF(rpmW,idle,ph.red*1.12)-P.rpm)*Math.min(1,dt*40);
    Tc=cheio*base*thr-ph.tq*(.05+.13*P.rpm/ph.red)*(1-P.thr);
   }
+  P.emb=ph.capEmb&&Tc>ph.capEmb;if(P.emb){Tc=ph.capEmb;P.rpm=Math.min(ph.red,P.rpm+dt*2500)} // embreagem não segura
+  P.tMotor=Tc;
   if(P.rpm>=ph.red&&P.thr>.1&&P.corte<=0){P.corte=.055;P.lim=true;P.limT=.16}
  }
  P.limT=(P.limT||0)-dt;if(P.limT<=0)P.lim=false;
@@ -99,7 +100,7 @@ function dinamica(P,ph,inp,dt){
  const Td=[0,0,0,0],Tw=Tc*G*ph.ef,part=(i,j,T)=>{const lock=ph.lsd*Math.abs(T)*.5+(ph.lsd?70:18),dif=clampF((w[i]-w[j])*55,-lock,lock);Td[i]+=T/2-dif;Td[j]+=T/2+dif};
  if(ph.tr==='fwd')part(0,1,Tw);else if(ph.tr==='rwd')part(2,3,Tw);
  else{const cen=clampF((wR-wF)*160,-Math.abs(Tw)*.45,Math.abs(Tw)*.45);part(0,1,Tw*ph.awdF+cen);part(2,3,Tw*(1-ph.awdF)-cen)}
- const IE=.13+.02*(ph.e.cyl||4)/2,Imot=preso?IE*G*G/(ph.tr==='awd'?4:2):0;
+ const IE=(.13+.02*(ph.e.cyl||4)/2)*(ph.ie||1),Imot=preso?IE*G*G/(ph.tr==='awd'?4:2):0;
  /* ----- freios ----- */
  const segura=inp.gas>.5&&inp.brk>.5&&sp<4; // acelerador + freio parado: queima pneu (freio só no eixo sem tração)
  const Bt=inp.brk*m*GR*1.25*ph.muF*Math.max(1,muP)*R,vias=clampF(b/L+muP*ph.muF*cg/L+.05,.55,.9); // um pouco mais de freio na frente, como de fábrica
