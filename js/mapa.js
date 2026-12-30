@@ -2,10 +2,10 @@
 /* ========== MAPA GRANDE (tecla M ou toque no minimapa): clicar leva o carro para a rua mais próxima ========== */
 const Mapa=(()=>{
  const cx=el('div'),cv=document.createElement('canvas'),bar=el('div'),t=cv.getContext('2d');cx.id='mapao';cv.width=cv.height=1400;bar.id='mapao_b';cx.append(bar,cv);document.body.append(cx);
- const LUG=[['⛽ Posto',26,-649,1],['🗿 Monumento',-14.5,-655],['🏛️ Praça da Bandeira',-13,-400],['🌳 Praça Getúlio Vargas',-11,60],['⛪ Catedral',68,150]];
+ const LUG=[['⛽ Posto Imigrante',26,-646.5,1],['⛽ Petrobras',-.5,-505,1,Math.PI],['🗿 Monumento',-14.5,-655],['🏛️ Praça da Bandeira',-13,-400],['🌳 Praça Getúlio Vargas',-11,60],['⛪ Catedral',68,150]];
  const {LX,LZ,nomes,ruas,areas,pred}=SCS,k=1400/(2*LZ),X=x=>700+x*k,Z=z=>700+z*k;let ab=false,fundo=null,tm=0;
- const vai=(x,z,fixo)=>{const a=fixo?[x,z,-Math.PI/2]:SC.perto(x,z,P.h);place(a[0],a[1],a[2]);camPos=null;fecha()};
- LUG.forEach(([n,x,z,f])=>{const b=el('button');b.textContent=n;b.onclick=()=>vai(x,z,f);bar.append(b)});{const b=el('button');b.textContent='✕ Fechar';b.onclick=()=>fecha();bar.append(b)}
+ const vai=(x,z,fixo)=>{const a=fixo?[x,z,fixo===1?-Math.PI/2:fixo]:SC.perto(x,z,P.h);place(a[0],a[1],a[2]);camPos=null;fecha()};
+ LUG.forEach(([n,x,z,f,h])=>{const b=el('button');b.textContent=n;b.onclick=()=>vai(x,z,f&&(h||f));bar.append(b)});{const b=el('button');b.textContent='✕ Fechar';b.onclick=()=>fecha();bar.append(b)}
  function base(){const c=document.createElement('canvas');c.width=c.height=1400;const g=c.getContext('2d');g.fillStyle='#1a202b';g.fillRect(0,0,1400,1400);
   const pol=(p,cor)=>{g.fillStyle=cor;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(X(p[i]),Z(p[i+1]));g.fill()};
   for(const [q,,p] of areas)pol(p,q===2?'#2f6f93':'#2f5d36');for(const b of pred)pol(b[3],b[2]>=0?'#4a5468':'#343c4b');if(SCS.cat)pol(SCS.cat,'#c9a540');

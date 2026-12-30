@@ -195,8 +195,8 @@ function start(mode,testId){
  G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.penalty=0;G.n=0;
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
  SC.usa(mode==='free'||mode==='online');
- if(mode==='free')place(26,-649,-Math.PI/2); // largada no posto
- else if(mode==='online'){const k=Rede.vaga()+Math.floor(Math.random()*7)*2;const v=[[23,-649],[30,-649],[21,-641.5],[28,-641.5],[21,-637.5],[28,-637.5],[23,-656.3],[30,-656.3]][k%8];place(v[0],v[1],-Math.PI/2)}
+ if(mode==='free')place(26,-646.5,-Math.PI/2); // largada no posto
+ else if(mode==='online'){const k=Rede.vaga()+Math.floor(Math.random()*7)*2;const v=[[23,-646.5],[30,-646.5],[23,-654.8],[30,-654.8],[23,-639],[30,-639],[16.8,-650],[16.8,-641]][k%8];place(v[0],v[1],-Math.PI/2)}
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
