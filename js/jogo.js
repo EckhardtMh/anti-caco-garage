@@ -184,7 +184,7 @@ function start(mode,testId){
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
  SC.usa(mode==='free'||mode==='online');
  if(mode==='free')place(-11.5,-560,Math.PI);
- else if(mode==='online'){const k=Rede.vaga();place(k%2?-9.8:-13.2,-560+Math.floor(k/2)*8,Math.PI)}
+ else if(mode==='online'){const k=Rede.vaga()+Math.floor(Math.random()*7)*2;place(k%2?-9.8:-13.2,-560+Math.floor(k/2)*8,Math.PI)}
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
