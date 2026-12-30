@@ -12,6 +12,7 @@ const SC=(()=>{
  const GW=LX+1,GH=LZ+1,grade=new Uint8Array(GW*GH),cel=(x,z)=>{const i=Math.round((x+LX)/2),j=Math.round((z+LZ)/2);return i<0||j<0||i>=GW||j>=GH?-1:j*GW+i};
  const seg=[];for(const [n,w,mao,tipo,fx,p] of ruas)for(let i=2;i<p.length;i+=2){const ax=p[i-2],az=p[i-1],dx=p[i]-ax,dz=p[i+1]-az,len=Math.hypot(dx,dz);if(len<.3)continue;seg.push({n,w,mao,tipo,fx,ax,az,bx:p[i],bz:p[i+1],ux:dx/len,uz:dz/len,len})}
  for(const s of seg)for(let k=0;k<=s.len;k+=1.5)for(let o=-s.w/2-3;o<=s.w/2+3;o+=1.5){const c=cel(s.ax+s.ux*k-s.uz*o,s.az+s.uz*k+s.ux*o);if(c>=0)grade[c]=Math.max(grade[c],Math.abs(o)<=s.w/2+.4?2:1)}
+ for(let x=12;x<=48;x+=1)for(let z=-664;z<=-632;z+=1){const c=cel(x,z);if(!grade[c])grade[c]=1} // pátio do posto
  const rua=(x,z)=>{const c=cel(x,z);return c>=0&&grade[c]>0};
  const longeNo=(x,z,f)=>!nos.some(n=>Math.abs(n[0]-x)<n[2]/2+f&&Math.abs(n[1]-z)<n[2]/2+f);
  // malha plana a partir de quadriláteros
@@ -97,7 +98,7 @@ const SC=(()=>{
  for(const q of[[-LX-30,-LZ-30,-LX+2,LZ+30],[LX-2,-LZ-30,LX+30,LZ+30],[-LX,-LZ-30,LX,-LZ+2],[-LX,LZ-2,LX,LZ+30]])S2.push(q);
  for(const s of seg)for(const [x,z] of[[s.ax,s.az],[s.bx,s.bz]])if(LX-Math.abs(x)<24||LZ-Math.abs(z)<24){const v=LX-Math.abs(x)<24,X=v?Math.sign(x)*(LX-3):x,Z=v?z:Math.sign(z)*(LZ-3);for(let i=-3;i<3;i++)add(liso,boxG(v?.4:2,1,v?2:.4,X+(v?0:i*2+1),.5,Z+(v?i*2+1:0)),i%2?0xd8372c:0xf2f2f2)}
  flush();
- for(const o of[...world.children])if(!antes.has(o))nova.add(o);world.add(antiga,nova);
+ for(const o of[...world.children])if(!antes.has(o))nova.add(o);nova.visible=false;world.add(antiga,nova);
  // só confere colisão com o que está perto do carro
  const api={on:false,rua,
   usa(v){if(v!==api.on||!api.pronto){api.pronto=true;api.on=v;solids.length=circles.length=0;for(const q of v?S2:velhoS)solids.push(q);for(const q of v?C2:velhoC)circles.push(q)}antiga.visible=!v;nova.visible=v;poca.visible=S.set.time!=='dia';if(!v)$('rua_nome').textContent=''},

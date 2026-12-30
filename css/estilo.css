@@ -114,3 +114,4 @@ input[type=text]{width:100%;font:inherit;font-size:16px;background:#1a2130;color
 @media(max-width:700px),(max-height:420px){#logo{display:none}}
 #online_n{font-size:15px;font-weight:600;min-height:20px;margin-bottom:6px}
 #rua_nome{position:absolute;left:12px;top:166px;width:150px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#mapao{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(6,9,14,.82);padding:8px}#mapao canvas{width:min(96vw,calc(100vh - 74px));height:min(96vw,calc(100vh - 74px));border-radius:12px;border:2px solid var(--line);cursor:crosshair}#mapao_b{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#mapao_b button{padding:8px 12px;font-size:14px;width:auto;margin:0}

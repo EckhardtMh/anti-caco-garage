@@ -22,7 +22,7 @@ function comModelo(id,f){
  let e=modeloCache[id];if(e&&e.cena)return f(e.cena);if(e){if(e.fila)e.fila.push(f);return}
  if(!THREE.GLTFLoader||location.protocol==='file:')return;
  e=modeloCache[id]={fila:[f]};
- new THREE.GLTFLoader().load('modelos/'+id+'.glb',g=>{e.cena=separa(g.scene);const q=e.fila;e.fila=null;q.forEach(h=>h(e.cena))},undefined,()=>{e.fila=null});
+ new THREE.GLTFLoader().load('modelos/'+id+'.glb'+(window.VERSAO||''),g=>{e.cena=separa(g.scene);const q=e.fila;e.fila=null;q.forEach(h=>h(e.cena))},undefined,()=>{e.fila=null});
 }
 function metade(geo,frente){const p=geo.attributes.position,ix=geo.index.array,r=[];for(let i=0;i<ix.length;i+=3)if((p.getZ(ix[i])+p.getZ(ix[i+1])+p.getZ(ix[i+2])>0)===frente)r.push(ix[i],ix[i+1],ix[i+2]);const g=geo.clone();g.setIndex(r);return g}
 function separa(cena){const l=[];cena.updateMatrixWorld(true);
