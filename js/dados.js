@@ -28,6 +28,8 @@ const CARS=[
  {id:'aventador',tr:'awd',b:'Lamborghini',m:'Aventador',o:'I',hp:700,tq:70.4,rp:8250,rt:5500,v:350,kg:1575,price:850000,lv:9,color:'#f2c500',cyl:12,red:8500,gb:[3.91,2.44,1.81,1.46,1.19,.97,.84],fd:3.54,ee:2.7,R:.345,wd:.43,cg:.42,mu:1.17,lsd:.6,cl:.6}
 ];
 CARS.forEach(c=>{c.g=c.gb.length;c.fwd=c.tr==='fwd';c.rwd=c.tr==='rwd'});
+// fora do jogo por enquanto (pedido do usuário); as formas continuam no código
+for(const id of['maverick','m3','f40','aventador']){const i=CARS.findIndex(c=>c.id===id);if(i>=0)CARS.splice(i,1)}
 const CAR=Object.fromEntries(CARS.map(c=>[c.id,c]));
 const TRACAO={fwd:'dianteira',rwd:'traseira',awd:'integral'};
 const PAINTS=['#d8302f','#e86a17','#f2c500','#2f9e55','#16b8b0','#2f7fd1','#23306e','#7b3fb8','#e0518f','#f4f5f7','#9aa1ab','#141518'];

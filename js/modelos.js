@@ -6,9 +6,11 @@
 const MODELOS={
  chevette:{zf:1.23,zr:-1.165,x:.685,vp:[1.18,.352,-.88,.74,'CARBUTECH'],lado:[.8,.55,1.5]},
  opala:{zf:1.332,zr:-1.332,x:.72,lado:[.87,.5,1.4]},
+ royale:{farol:0x8f9ba3,zf:1.295,zr:-1.295,x:.68,lado:[.8,.55,1.5]},
+ civic:{zf:1.313,zr:-1.313,x:.74,lado:[.87,.5,1.4]},
  santana:{farol:0x8f9ba3,zf:1.295,zr:-1.295,x:.68,lado:[.8,.55,1.5]},
  uno:{zf:1.08,zr:-1.24,x:.67,lado:[.79,.5,1.3]},
- fusca:{zf:1.2,zr:-1.22,x:.65,lado:[.76,.55,1.1],miolo:[1.0,-.22,.575,.47,.93]},
+ fusca:{farol:0xaab6bd,aro:[.541,.695,1.815,.098,-.32],zf:1.2,zr:-1.22,x:.65,lado:[.76,.55,1.1]},
  gol:{zf:1.15,zr:-1.31,x:.685,lado:[.81,.5,1.4]},
  a3:{zf:1.2,zr:-1.35,x:.76,lado:[.86,.52,1.4]},
  saveiro:{zf:1.46,zr:-1.21,x:.685,lado:[.8,.55,1.3]},
@@ -38,8 +40,8 @@ function vesteCarro(car,id,cfg,pecas){
  const malha=p=>{let m=papel[p.papel];if(!m){m=p.mat;if(/TAILLIGHT_REFLECTOR-|HEADLIGHT_REFLECTOR\+/.test(p.papel)){m=papel[p.papel]=p.mat.clone();const t=/TAIL/.test(p.papel);m.emissive=cor(t?0xff1408:0xfff4dc);m.emissiveMap=null;m.emissiveIntensity=.12;U.mats[t?'lant':'farol']=m}}
   const o=new THREE.Mesh(p.geo,m);o.castShadow=!m.transparent;o.receiveShadow=p.tipo==='c';return o};
  for(const p of pecas)if(p.tipo==='c')B.add(malha(p));
- if(M.miolo){const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),MC.vidro);o.position.set(0,M.miolo[0],M.miolo[1]);o.scale.set(M.miolo[2],M.miolo[3],M.miolo[4]);B.add(o)} // modelo sem vidros: volume escuro atrás das janelas
  const adesivo=(w,h,mt)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mt);o.renderOrder=2;B.add(o);return o};
+ if(M.aro)for(const s of[1,-1]){const [x,y,z,r,inc]=M.aro,g=new THREE.Group();g.position.set(s*x,y,z);g.rotation.x=inc;g.add(new THREE.Mesh(new THREE.TorusGeometry(r,.011,10,36),MC.cromo||MC.aluminio));B.add(g)} // aro cromado do farol
  if(M.vp){const o=adesivo(M.vp[3],M.vp[3]*.13,matTexto(M.vp[4],'#ffffff'));o.position.set(0,M.vp[0],M.vp[1]);o.rotation.x=M.vp[2]}
  if(cfg.stick&&cfg.stick!=='none'&&cfg.stick!=='faixas')for(const s of[1,-1]){const o=adesivo(M.lado[2],M.lado[2]*.25,new THREE.MeshStandardMaterial({map:decalTex(cfg.stick),transparent:true,depthWrite:false,roughness:.4}));o.position.set(s*(M.lado[0]+.012),M.lado[1],0);o.rotation.y=s*Math.PI/2}
  const doModelo=M.rodas&&(!cfg.rim||cfg.rim==='orig');
