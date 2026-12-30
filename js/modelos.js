@@ -5,6 +5,7 @@
  zf/zr: eixos; x: centro da roda; vp: adesivo do para-brisa [y,z,inclinação,largura]; lado: adesivo lateral [x,y,largura]. */
 const MODELOS={
  chevette:{zf:1.23,zr:-1.165,x:.685,vp:[1.18,.352,-.88,.74,'CARBUTECH'],lado:[.8,.55,1.5]},
+ opala:{zf:1.332,zr:-1.332,x:.72,lado:[.87,.5,1.4]},
  santana:{farol:0x8f9ba3,zf:1.295,zr:-1.295,x:.68,lado:[.8,.55,1.5]},
  uno:{zf:1.08,zr:-1.24,x:.67,lado:[.79,.5,1.3]},
  fusca:{zf:1.2,zr:-1.22,x:.65,lado:[.76,.55,1.1],miolo:[1.0,-.22,.575,.47,.93]},
