@@ -338,7 +338,7 @@ function setTime(t){
  hemi.intensity=C.hemi;hemi.color=cor(C.ceu);hemi.groundColor=cor(C.chao);sun.intensity=C.sol;sun.color=cor(C.cor);SOL.x=C.sx;SOL.y=C.sy;SOL.z=C.sz;
  winMats.forEach(m=>m.emissive.setScalar(C.jan));shopMat.emissive.setScalar(C.loja);lampMat.color=cor(C.poste).multiplyScalar(t==='dia'?1:3);poolMesh.visible=t!=='dia';
  world.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial&&!compart.has(m)&&!m.clearcoat)m.envMapIntensity=C.env});
- beam.visible=t!=='dia';beamMat.opacity=t==='noite'?1:.45;ajustaSombras();
+ beam.visible=false;beamMat.opacity=t==='noite'?1:.45;ajustaSombras();
 }
 const sombreia=o=>{o.traverse(x=>{if(x.isMesh&&!x.material.transparent)x.castShadow=true});return o};
 // faróis: facho desenhado no asfalto (mais leve que uma luz dinâmica)

@@ -50,9 +50,9 @@ function drawDigital(){
  c.fillText(P.two?'● 2-STEP ●':P.lim?'CORTE DE GIRO':P.spin>.45?'PATINANDO':phys.vtec&&P.rpm>5500?'VTEC':Math.round(P.rpm/10)*10+' rpm',260,264);
  c.fillStyle='#ffd400';c.font='800 italic 92px "Barlow Condensed",sans-serif';c.fillText(P.gear<0?'R':P.gear,80,326);
  const tile=(x,w,label,val,bg)=>{c.fillStyle=bg;rr(x,292,w,74,8);c.fill();c.fillStyle='#000';c.font='700 16px Barlow,sans-serif';c.fillText(label,x+w/2,307);c.font='700 40px "Barlow Condensed",sans-serif';c.fillText(val,x+w/2,340)};
- const map=P.gas&&phys.som?P.boost:-.6;
+ const solto=!P.gas&&P.rpm>1500,map=P.gas?Math.max(0,P.boost||0):solto?-.75:-.6; // relativa à atmosfera: aspirado no fundo = 0
  tile(140,148,'PRESSÃO bar',map.toFixed(2).replace('.',','),'#ff7a00');
- tile(296,90,'λ',(P.gas?.99-Math.min(1,P.boost)*.19:1.3).toFixed(2).replace('.',','),'#19b34a');
+ tile(296,90,'λ',(P.gas?.88-Math.min(1,P.boost||0)*.08:solto?1.3:1).toFixed(2).replace('.',','),'#19b34a');
  tile(394,90,'°C',Math.round(86+P.boost*6),'#19b34a');
  c.restore();
 }

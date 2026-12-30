@@ -351,6 +351,8 @@ function fazCabine(){const g=new THREE.Group(),c=S.cars[S.sel]||{color:'#888888'
  add(bx(1.2,.05,.16),m,0,1.42,.08);add(bx(.24,.07,.02),mat(0x5b6570),0,1.32,.3);
  const v=new THREE.Group(),r=new THREE.Group();v.position.set(.36,.86,.46);v.rotation.x=.42;r.add(new THREE.Mesh(new THREE.TorusGeometry(.17,.016,10,32),m2),new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.03,18).rotateX(Math.PI/2),m2));for(const a of[0,2.1,4.2]){const o=new THREE.Mesh(bx(.03,.16,.014),m2);o.position.set(Math.sin(a+Math.PI)*.085,Math.cos(a+Math.PI)*.085,0);o.rotation.z=-(a+Math.PI);r.add(o)}v.add(r);g.add(v);g.userData={volante:r,id:car};car.add(g);return g}
 function cycleCam(){camLivre.yaw=camLivre.pit=0;S.set.cam=(S.set.cam+1)%3;camPos=null;save()}
+// intensidade 0 de dia (em vez de esconder) para não recompilar os materiais
+const farolLuz=new THREE.SpotLight(cor(0xffe9c4),0,80,.5,.8,1);world.add(farolLuz,farolLuz.target);
 let camLad=0;
 function updateCamera(dt){
  const fx=Math.sin(P.h),fz=Math.cos(P.h),v=Math.abs(P.vf);
@@ -361,7 +363,8 @@ function updateCamera(dt){
  U.body.rotation.x+=(-(P.axf||0)*.0042-U.body.rotation.x)*Math.min(1,dt*8);
  U.wheels.forEach((w,i)=>{w.spin.rotation.x+=w.sg*Math.max(-34,Math.min(34,(P.w?P.w[i]:0)))*dt;if(w.front)w.g.rotation.y=P.steer});
  luzesCarro(car,S.set.time!=='dia',P.brk);Rede.desenha(dt);
- {const a=alt(P.x+fx*16,P.z+fz*16);beam.rotation.order='YXZ';beam.position.set(P.x+fx*16,a+.12,P.z+fz*16);beam.rotation.set(Math.atan((alt(P.x+fx*28,P.z+fz*28)-alt(P.x+fx*4,P.z+fz*4))/24),P.h+Math.PI,0)}
+ { // farol: sai da frente do carro e acompanha a inclinação dele
+  car.updateMatrixWorld();const z=(U.zf||1.25)+.75,noite=S.set.time==='noite';farolLuz.position.set(0,1.9,z+.2).applyMatrix4(car.matrixWorld);farolLuz.target.position.set(0,-.4,z+19).applyMatrix4(car.matrixWorld);farolLuz.intensity=S.set.time==='dia'?0:noite?7:2.4}
  let d=camPos===null?0:Math.atan2(Math.sin(P.h-camH),Math.cos(P.h-camH));
  camH=camPos===null?P.h:camH+d*Math.min(1,dt*5);camPos=true;
  const mode=S.set.cam,back=mode===1?12:7,up=mode===1?5.2:2.6,portrait=camera.aspect<1;
