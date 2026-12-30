@@ -34,7 +34,7 @@ function shift(d){
  if(S.set.gear!=='manual'||G.state!=='play')return;
  let g=P.gear+d;if(g===0)g+=d;if(g<-1||g>phys.gb.length)return;
  if(g===-1&&P.vf>2)return;if(P.gear===-1&&g===1&&P.vf<-2)return;
- P.gear=g;P.cut=.18;sfx.shift();
+ P.gear=g;P.cut=phys.troca;sfx.shift();
 }
 let wasBrake=false,impactCd=0,wasLoad=false,popT=0;
 function turboStep(dt,gas,launch){ // enche a turbina e solta o espirro ao aliviar ou trocar de marcha

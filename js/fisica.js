@@ -10,6 +10,9 @@ const GR=9.81,clampF=(v,a,b)=>v<a?a:v>b?b:v;
 const MF_C=1.45,MF_B=Math.tan(Math.PI/2/MF_C); // pico em s=1; deslizando de vez sobra ~76%
 const magica=s=>Math.sin(MF_C*Math.atan(MF_B*s));
 
+/* por carro: [tempo da troca de marcha em s (caixa antiga demora, dupla embreagem quase não corta), aderência extra na frenagem, aderência extra na tração, rendimento do motor]
+ O último corrige potência declarada em SAE bruta (Opala, Maverick, Fusca, Chevette): na roda chegava bem menos. */
+const CAL={fusca:[.4,1,1.17,.97],chevette:[.36,1,1.17,.93],opala:[.42,1,1.05,.7],maverick:[.4,1,1.05,.78],santana:[.26,1.09],royale:[.32,1.07],saveiro:[.3,1.05],gol:[.24,1.07],kadett:[.24,1.07],uno:[.18,1.08,1.25],a3:[.17,1.12,1.3],civic:[.1,1.07,1.35],e30:[.15,1.08],m3:[.12,1.14,1.25],supra:[.1,1.13,1.45],skyline:[.1,1.12,1.4],mustang:[.09,1.18,1.4],'911':[.03,1.14,1.6],f40:[.14,1.12,1.3],aventador:[.05,1.18,1.4]};
 function physicsFor(s,cfg,stock,deps){ // junta carro + preparação nos números que a simulação usa
  const m=stock?{extra:0,som:0,ft:false,nat:1,ganho:0,base:s.hp,cv:s.hp,red:s.red,motorRed:s.red,e:s,pneu:false}:prep(s.id,cfg);
  const e=m.e,kg=(stock?s.kg:pesoCom(s.id,cfg))+75; // + motorista
@@ -18,9 +21,9 @@ function physicsFor(s,cfg,stock,deps){ // junta carro + preparação nos número
  const mu=s.mu+(size-15)*.006-(cfg&&cfg.rim==='off'&&!stock?.05:0),cg=Math.max(.32,s.cg+susp/100);
  const L=s.ee,b=L*s.wd,a=L-b,track=(s.W||1.72)-.22;
  // potência/torque reais do motor + ganho de preparação
- const k=m.base/e.hp,tq=e.tq*GR*k,wp=e.rp*Math.PI/30,tp=Math.min(tq*.99,m.base*735.5/wp);
+ const cal=CAL[s.id]||[.18],k=m.base/e.hp*(cal[3]||1),tq=e.tq*GR*k,wp=e.rp*Math.PI/30,tp=Math.min(tq*.99,m.base*735.5/wp);
  const ph={vmax:Math.cbrt(m.cv/s.hp)*vm,aero,mu,grip:mu*GR,brake:mu*GR*.97,m:kg,ef,tr:s.tr,gb:s.gb,fd:s.fd,R:s.R,a,b,L,track,cg,lsd:s.lsd,cl:s.cl||0,
-  Iz:kg*(a*b*.98+.05),tq,tp,rt:e.rt,rp:e.rp,muX:m.pneu?1.42:s.id==='911'?1.24:1.17,lim:s.lim&&!m.ft?s.lim/3.6:0,awdF:.32,abs:true,up:Math.cbrt(m.cv/s.hp),W:m.base*735.5*ef,...m};
+  Iz:kg*(a*b*.98+.05),tq,tp,rt:e.rt,rp:e.rp,troca:cal[0],muF:cal[1]||1.1,muX:Math.max(m.pneu?1.42:0,cal[2]||1.17),lim:s.lim&&!m.ft?s.lim/3.6:0,awdF:.32,abs:true,up:Math.cbrt(m.cv/s.hp),W:m.base*735.5*ef,...m};
  /* suspensão: molas pela frequência natural (carro de rua ~1,3 Hz), amortecedor, barra estabilizadora */
  const duro=1+Math.max(0,-susp)*.06,esporte=s.mu>=.95?1.25:1,fq=1.25*Math.sqrt(duro)*esporte,mf=kg*b/L/2,mt=kg*a/L/2;
  const kf=mf*(6.283*fq)**2,kt=mt*(6.283*fq*1.1)**2,rf=s.tr==='fwd'?.66:s.tr==='awd'?.6:.6,rolF=kf*track*track/2,rolT=kt*track*track/2,tot=Math.max(rolF/rf,rolT/(1-rf))*(1+.15*(duro-1));
@@ -99,7 +102,7 @@ function dinamica(P,ph,inp,dt){
  const IE=.13+.02*(ph.e.cyl||4)/2,Imot=preso?IE*G*G/(ph.tr==='awd'?4:2):0;
  /* ----- freios ----- */
  const segura=inp.gas>.5&&inp.brk>.5&&sp<4; // acelerador + freio parado: queima pneu (freio só no eixo sem tração)
- const Bt=inp.brk*m*GR*1.25*R,vias=clampF(b/L+muP*cg/L+.05,.55,.88); // um pouco mais de freio na frente, como de fábrica
+ const Bt=inp.brk*m*GR*1.25*ph.muF*Math.max(1,muP)*R,vias=clampF(b/L+muP*ph.muF*cg/L+.05,.55,.9); // um pouco mais de freio na frente, como de fábrica
  let Fx=0,Fy=0,Mz=0,maxK=0;
  for(let i=0;i<4;i++){
   const fr=i<2,x=fr?a:-b,y=(i%2?-1:1)*track/2,motriz=ph.tr==='awd'||(ph.tr==='fwd')===fr;
@@ -109,7 +112,7 @@ function dinamica(P,ph,inp,dt){
   P.tl[i]+=(tan0-P.tl[i])*Math.min(1,dt*(Math.abs(wu)/.42+90*Math.max(0,1-Math.abs(wu)/9)));const tan=P.tl[i];
   const sx=kap/KP,sy=tan/AE,ss=Math.hypot(sx,sy),carga=1-.12*(Fz[i]/(m*GR/4)-1); // pneu mais carregado rende menos por quilo
   const mx=muP*clampF(carga,.72,1.1)*Fz[i],f=ss>1e-4?mx*magica(ss)/ss:mx*MF_B*MF_C;
-  const fx=f*sx*(motriz&&kap>0?ph.muX:1),fy=-f*sy;
+  const fx=f*sx*(kap*u<0?ph.muF:motriz&&kap>0?ph.muX:1),fy=-f*sy;
   P.kap[i]=kap;P.sk[i]=Fz[i]>50?clampF((ss-1.05)/2.2,0,1)*clampF(Math.max(Math.abs(roda-wu),Math.abs(wv))/3.5,0,1):0;
   // giro da roda, com solução implícita (estável mesmo parado)
   const I=1.05+(motriz?Imot:0),rig=f/KP*R/Vr;
@@ -142,7 +145,7 @@ function cambioAuto(P,ph,gas,dt){
  const n=ph.gb.length,k=ph.fd*30/Math.PI/ph.R,v=Math.abs(P.vf),r=g=>v*ph.gb[g-1]*k;
  P.desde=(P.desde||0)+dt;
  const sobe=gas>.6?ph.red*.975:ph.red*.45;
- if(P.gear<n&&P.rpm>=sobe&&r(P.gear)>=sobe*.93&&P.desde>.35){P.gear++;P.cut=.17;P.desde=0;return 1}
+ if(P.gear<n&&P.rpm>=sobe&&r(P.gear)>=sobe*.93&&P.desde>.35){P.gear++;P.cut=ph.troca;P.desde=0;return 1}
  if(P.gear>1){const rr=r(P.gear),dn=r(P.gear-1);
   if((rr<ph.red*.22||(gas>.6&&dn<ph.red*.8))&&P.desde>.35){P.gear--;P.cut=.12;P.desde=0;return -1}}
  return 0;
