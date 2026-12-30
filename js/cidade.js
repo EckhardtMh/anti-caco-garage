@@ -92,9 +92,9 @@ const textoTex=(w,h,bg,linhas)=>canvasTex(w,h,c=>{c.fillStyle=bg;c.fillRect(0,0,
  for(const [t,y,s,cor] of linhas){c.fillStyle=cor||'#fff';c.font=`italic 800 ${s}px "Barlow Condensed",system-ui,sans-serif`;c.fillText(t,w/2,y,w-24)}});
 
 // carros parados junto ao meio-fio: poucas malhas instanciadas
-function estacionados(solids,rnd){
+function estacionados(solids,rnd,lista){
  const ids=['gol','uno','chevette','santana','fusca','civic'],cores=[0xb8bcc0,0xe8e8e6,0x1b1d20,0x6d1f22,0x24415f,0x7f858b,0xd6d2c4];
- const pos=[];for(const v of[-360,-180,180,360])for(let p=-500;p<500;p+=9){if(ALL.some(q=>Math.abs(p-q)<30)||rnd()>.14)continue;const s=rnd()<.5?1:-1,o=v+s*(halfW(v)-1.05);pos.push(rnd()<.5?[o,p,s>0?0:Math.PI,1]:[p,o,s>0?-Math.PI/2:Math.PI/2,0])}
+ const pos=lista||[];if(!lista)for(const v of[-360,-180,180,360])for(let p=-500;p<500;p+=9){if(ALL.some(q=>Math.abs(p-q)<30)||rnd()>.14)continue;const s=rnd()<.5?1:-1,o=v+s*(halfW(v)-1.05);pos.push(rnd()<.5?[o,p,s>0?0:Math.PI,1]:[p,o,s>0?-Math.PI/2:Math.PI/2,0])}
  const d=new THREE.Object3D();ids.forEach((id,k)=>{const L=pos.filter((_,i)=>i%ids.length===k),c=makeCar(id,{...defCfg(id),ft:0,color:'#ffffff'},false,false);c.updateMatrixWorld(true);
   c.traverse(o=>{if(!o.isMesh)return;const pint=o.material===c.userData.mats.pintura,mt=pint?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.2,side:o.material.side}):o.material,m=new THREE.InstancedMesh(o.geometry,mt,L.length);
    L.forEach(([x,z,h],i)=>{d.position.set(x,0,z);d.rotation.y=h;d.updateMatrix();m.setMatrixAt(i,d.matrix.clone().multiply(o.matrixWorld));if(pint)m.setColorAt(i,cor(cores[(i*5+k*3)%cores.length]))});m.frustumCulled=false;m.castShadow=!mt.transparent&&pint;m.receiveShadow=false;world.add(m)});

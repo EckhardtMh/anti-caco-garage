@@ -44,7 +44,7 @@ function turboStep(dt,gas,launch){ // enche a turbina e solta o espirro ao alivi
  if(wasLoad&&!load&&P.boost>.2)sfx.bov(phys.bov,P.boost);
  wasLoad=load;P.boost+=(target-P.boost)*Math.min(1,dt*(target>P.boost?(phys.ft?4:2.4):9));sfx.turbo(P.boost);
 }
-const naRua=(x,z)=>ALL.some(v=>Math.abs(x-v)<halfW(v)+4.2||Math.abs(z-v)<halfW(v)+4.2);
+const naRua=(x,z)=>SC.on?SC.rua(x,z):ALL.some(v=>Math.abs(x-v)<halfW(v)+4.2||Math.abs(z-v)<halfW(v)+4.2);
 const buzina=()=>{sfx.beep(false);Rede.on&&Rede.fala('📯')};
 function step(dt){
  const counting=G.countdown>0,auto=S.set.gear==='auto';
@@ -182,8 +182,9 @@ function start(mode,testId){
  if(!mode.startsWith('online'))Rede.sai();
  G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.penalty=0;G.n=0;
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
- if(mode==='free')place(6,-70,0);
- else if(mode==='online'){const k=Rede.vaga();place(k%2?9.5:4,-70-Math.floor(k/2)*8,0)}
+ SC.usa(mode==='free'||mode==='online');
+ if(mode==='free')place(-11.5,-560,Math.PI);
+ else if(mode==='online'){const k=Rede.vaga();place(k%2?-9.8:-13.2,-560+Math.floor(k/2)*8,Math.PI)}
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
@@ -208,7 +209,7 @@ function start(mode,testId){
   }
   if(mode!=='slalom')G.countdown=3.2;
  }
- setTime(S.set.time);camPos=null;G.lastBeep=4;
+ setTime(S.set.time);SC.usa(SC.on);camPos=null;G.lastBeep=4;
  G.state='play';screen(null);$('hud').style.display='block';$('big').textContent='';$('info').textContent='';
  $('touch').style.display=useTouch()?'block':'none';
  $('tU').style.display=$('tD').style.display=S.set.gear==='manual'?'':'none';
@@ -313,6 +314,7 @@ function update(dt){
 function resetCar(){
  if(G.state!=='play')return;
  if(G.path){const a=pathAt(G.path,G.ci?G.cp[G.ci-1]:(G.lap?G.path.len:0));place(a.x,a.z,a.h)}
+ else if(SC.on){const a=SC.perto(P.x,P.z,P.h);place(a[0],a[1],a[2])}
  else if(G.mode==='free'||G.mode==='online'){const near=v=>ALL.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);const nx=near(P.x),nz=near(P.z);
   if(Math.abs(P.x-nx)<Math.abs(P.z-nz))place(nx+4,P.z,Math.cos(P.h)>0?0:Math.PI);else place(P.x,nz+4,Math.sin(P.h)>0?HEADING_E:-HEADING_E)}
  else start(G.mode,G.testId);

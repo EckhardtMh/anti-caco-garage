@@ -112,19 +112,23 @@ const sfx=(()=>{
  }
  // música original gerada em tempo real: baixo, bateria e acordes
  const roots=[45,41,48,43],hz=n=>440*2**((n-69)/12);
+ // eurobeat próprio: 155 bpm, baixo galopante em oitavas, metais no contratempo e riff de sintetizador (verso, subida e refrão)
+ const EB={ac:[[-4,0],[-2,0],[-7,1],[0,1]],ref:[[-4,0],[-2,0],[0,1],[3,0]], // [grau a partir de lá, menor?]
+  verso:[12,,15,,17,15,12,,10,,12,,15,,12,10, 12,,15,,17,19,17,,15,,14,,10,,14,, 12,,12,15,,17,,19,,17,,15,17,,15,, 12,,,12,15,,12,,10,,7,,10,,12,,],
+  riff:[24,,24,22,,24,,27,,24,,22,20,,22,, 26,,26,24,,26,,29,,27,,26,22,,26,, 24,,27,,31,,29,27,29,,27,,24,,22,, 27,,27,26,27,,31,,34,,31,,29,27,26,22]};
  function music(){
   if(!ac||ac.state!=='running'||S.set.music<=0){next=0;return}
-  if(next<ac.currentTime)next=ac.currentTime+.05;
-  while(next<ac.currentTime+.25){
-   const i=step%16,r=roots[Math.floor(step/32)%4],m=r===45?3:4;
-   if(i%4===0)tone(130,.16,'sine',.5,musicG,next,45);
-   if(i===4||i===12)burst(.12,1800,.22,musicG,next,'highpass');
-   if(i%2===1)burst(.03,7000,.09,musicG,next,'highpass');
-   if([0,3,6,8,10,14].includes(i))tone(hz(r-12),.2,'sawtooth',.13,musicG,next);
-   if(i===0)[0,m,7].forEach(k=>tone(hz(r+12+k),1.6,'triangle',.08,musicG,next));
-   if(step%64>=32&&i%2===0)tone(hz(r+24+[0,7,m,12,7,m,10,7][i/2]),.18,'square',.035,musicG,next);
-   next+=60/112/4;step++;
-  }
+  const T=60/155/4;if(!next||next<ac.currentTime-.3)next=ac.currentTime+.05;
+  while(next<ac.currentTime+.2){const i=step%16,comp=step>>4,parte=(comp>>3)%4,refr=parte===1||parte===3,sobe=parte===2,[g,men]=(refr?EB.ref:EB.ac)[comp%4],r=45+g,t=men?3:4,fim=comp%8===7;
+   if(i%4===0&&!(sobe&&comp%8>5))tone(150,.15,'sine',.55,musicG,next,42);
+   if(i===4||i===12||(fim&&i>11))burst(.11,1700,.24,musicG,next,'highpass');
+   if(i%4===2)burst(.09,8500,.13,musicG,next,'highpass');else burst(.02,9500,.05,musicG,next,'highpass');
+   if(i%4!==0)tone(hz(r-12+(i%4===2?12:0)),T*.95,'sawtooth',.16,musicG,next); // galope
+   if(refr?[0,3,6,10,12].includes(i):i===2||i===10)for(const k of[0,t,7,12])tone(hz(r+12+k),refr?.13:.09,'sawtooth',.036,musicG,next); // metais
+   if(sobe){const n=[0,t,7,12,7,t][i%6];tone(hz(r+24+n),.09,'square',.03+.02*(comp%8)/8,musicG,next)}
+   else{const n=(refr?EB.riff:EB.verso)[(comp%4)*16+i];if(n!==undefined){const f=hz(45+n+(refr?0:12)),d=refr?.17:.14;tone(f,d,'sawtooth',refr?.07:.045,musicG,next);tone(f*1.007,d,'sawtooth',refr?.055:.03,musicG,next);if(refr)tone(f*2,d*.7,'square',.014,musicG,next)}}
+   if(i===0&&comp%8===0)burst(.7,5200,.14,musicG,next,'highpass');
+   next+=T;step++}
  }
  return{init,vol,engine,skid,preview,stopPreview,turbo,bov,pop,
   crash:v=>{const g=Math.min(1,v/22);burst(.35,900,.9*g);tone(110,.3,'square',.4*g,null,0,35)},
