@@ -5,6 +5,7 @@
  zf/zr: eixos; x: centro da roda; vp: adesivo do para-brisa [y,z,inclinação,largura]; lado: adesivo lateral [x,y,largura]. */
 const MODELOS={
  chevette:{zf:1.23,zr:-1.165,x:.685,vp:[1.18,.352,-.88,.74,'CARBUTECH'],lado:[.8,.55,1.5]},
+ santana:{farol:0x8f9ba3,zf:1.295,zr:-1.295,x:.7,lado:[.8,.55,1.5]},
  uno:{zf:1.08,zr:-1.24,x:.67,lado:[.79,.5,1.3]},
  fusca:{zf:1.2,zr:-1.22,x:.65,lado:[.76,.55,1.1],miolo:[1.0,-.22,.575,.47,.93]},
  gol:{zf:1.15,zr:-1.31,x:.685,lado:[.81,.5,1.4]},
@@ -30,7 +31,7 @@ function separa(cena){const l=[];cena.updateMatrixWorld(true);
 function vesteCarro(car,id,cfg,pecas){
  const M=MODELOS[id],U=car.userData,B=U.body;
  for(const o of[...B.children])if(o!==U.flame){B.remove(o);disposeTree(o)}
- const novo=o=>new THREE.MeshStandardMaterial(o),farol=novo({color:0xdfe6ea,roughness:.12,metalness:.35,emissive:0xfff4dc,emissiveIntensity:.12}),lant=novo({color:cor(0xa01210),roughness:.2,emissive:cor(0xff1408),emissiveIntensity:.12});
+ const novo=o=>new THREE.MeshStandardMaterial(o),farol=novo({color:M.farol||0xdfe6ea,roughness:.12,metalness:.35,emissive:0xfff4dc,emissiveIntensity:.12}),lant=novo({color:cor(0xa01210),roughness:.2,emissive:cor(0xff1408),emissiveIntensity:.12});
  const papel={pintura:U.mats.pintura,vidro:vidro2,preto:MC.preto,farol,lant,cromo:MC.cromo||MC.aluminio,'luz+':farol,'luz-':lant,'pisca-':lant,'pisca+':novo({color:cor(0xff8a1a),roughness:.25})};
  U.mats.farol=farol;U.mats.lant=lant;
  const malha=p=>{let m=papel[p.papel];if(!m){m=p.mat;if(/TAILLIGHT_REFLECTOR-|HEADLIGHT_REFLECTOR\+/.test(p.papel)){m=papel[p.papel]=p.mat.clone();const t=/TAIL/.test(p.papel);m.emissive=cor(t?0xff1408:0xfff4dc);m.emissiveMap=null;m.emissiveIntensity=.12;U.mats[t?'lant':'farol']=m}}
