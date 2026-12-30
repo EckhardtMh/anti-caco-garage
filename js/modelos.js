@@ -15,6 +15,9 @@ const MODELOS={
  a3:{zf:1.2,zr:-1.35,x:.76,lado:[.86,.52,1.4]},
  saveiro:{zf:1.46,zr:-1.21,x:.685,lado:[.8,.55,1.3]},
  kadett:{zf:1.25,zr:-1.26,x:.72,lado:[.82,.5,1.4]},
+ supra:{zf:1.28,zr:-1.28,x:.785,lado:[.9,.55,1.4]},
+ skyline:{zf:1.32,zr:-1.32,x:.76,lado:[.9,.55,1.4]},
+ 911:{zf:1.225,zr:-1.225,x:.77,lado:[.89,.5,1.3]},
  e30:{zf:1.35,zr:-1.241,x:.709,R:.312,rodas:true,lado:[.845,.55,1.5]}
 };
 const modeloCache={},vidro2=MC.vidro.clone();vidro2.side=THREE.DoubleSide;compart.add(vidro2);

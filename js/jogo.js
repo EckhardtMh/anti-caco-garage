@@ -153,14 +153,15 @@ const MODES=[
  ['brake','🛑 Teste de frenagem','Chegue a 100 km/h e freie: mede a distância.'],
  ['slalom','🔶 Teste de slalom','Contorne os cones alternando os lados.']
 ];
-const ROUTES={race1:{pts:[[-360,0],[0,0],[0,-180],[180,-180],[180,360],[-180,360],[-180,180],[-360,180]],laps:2,start:[-300,0],prize:9000},
- race2:{pts:[[-540,540],[540,540],[540,-540],[-540,-540]],laps:1,start:[-430,540],prize:11000}};
+// pontos por onde a corrida passa; o traçado segue as ruas reais (SC.rota)
+const ROUTES={race1:{por:[[-13,-440],[-260,-440],[-260,-20],[230,-20],[230,-440]],laps:2,prize:9000},
+ race2:{por:[[-13,-640],[-700,-560],[-900,300],[-13,900],[600,300],[500,-560]],laps:1,prize:11000}};
 const G={state:'menu',mode:'free',ai:[],cones:[],countdown:0,t:0,shake:0,hits:0,gates:[],extra:[]};
 function buildPath(route){ // caminho com curvas suavizadas, iniciado no ponto de largada
- const V=route.pts,n=V.length,out=[],R=16;
+ const V=route.pts||(route.pts=SC.rota(route.por)),n=V.length,out=[],ini=route.start||(route.start=(()=>{let b=0,q;V.forEach((p,i)=>{const c=V[(i+1)%n],l=Math.hypot(c[0]-p[0],c[1]-p[1]);if(l>b){b=l;q=[p[0]+(c[0]-p[0])*.3,p[1]+(c[1]-p[1])*.3]}});return q})());
  for(let i=0;i<n;i++){
   const a=V[(i+n-1)%n],b=V[i],c=V[(i+1)%n];
-  const u=norm(b[0]-a[0],b[1]-a[1]),v=norm(c[0]-b[0],c[1]-b[1]);
+  const u=norm(b[0]-a[0],b[1]-a[1]),v=norm(c[0]-b[0],c[1]-b[1]),R=Math.min(9,Math.hypot(b[0]-a[0],b[1]-a[1])*.45,Math.hypot(c[0]-b[0],c[1]-b[1])*.45);
   const p0=[b[0]-u[0]*R,b[1]-u[1]*R],p2=[b[0]+v[0]*R,b[1]+v[1]*R];
   for(let k=0;k<=8;k++){const t=k/8,q=1-t;out.push([q*q*p0[0]+2*q*t*b[0]+t*t*p2[0],q*q*p0[1]+2*q*t*b[1]+t*t*p2[1],1])}
  }
@@ -182,7 +183,7 @@ function pathAt(path,d){
 function addExtra(o){world.add(o);G.extra.push(o);return o}
 function gate(x,z,h,color,w=18){
  const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color});
- for(const s of[-1,1])g.add(box(.5,6,.5,m,s*w/2,3,0));g.add(box(w+.5,.8,.3,m,0,6,0));g.position.set(x,0,z);g.rotation.y=h;return addExtra(g);
+ for(const s of[-1,1])g.add(box(.5,6,.5,m,s*w/2,3,0));g.add(box(w+.5,.8,.3,m,0,6,0));g.position.set(x,alt(x,z),z);g.rotation.y=h;return addExtra(g);
 }
 function cone(x,z){
  const m=new THREE.Group();const c=new THREE.Mesh(new THREE.ConeGeometry(.35,1,8),mat(0xff6a00,{emissive:0x441800}));c.position.y=.5;m.add(c,box(.8,.08,.8,mat(0x222222),0,.04,0));
@@ -198,7 +199,7 @@ function start(mode,testId){
  if(!mode.startsWith('online'))Rede.sai();
  G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.penalty=0;G.n=0;
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
- SC.usa(mode==='free'||mode==='online');
+ SC.corrida=mode.startsWith('race');SC.usa(mode==='free'||mode==='online'||SC.corrida);
  if(mode==='free')place(26,-646.5,-Math.PI/2); // largada no posto
  else if(mode==='online'){const V=[[23,-646.5],[30,-646.5],[23,-654.8],[30,-654.8],[23,-639],[30,-639],[16.8,-650],[16.8,-641]],livre=i=>!Rede.carros().some(o=>Math.hypot(o.x-V[i][0],o.z-V[i][1])<5),vaga=()=>{const l=V.map((_,i)=>i).filter(livre),i=l.length?l[Math.floor(Math.random()*l.length)]:0;place(V[i][0],V[i][1],-Math.PI/2);return i};let i=vaga(),n=0;
   // quem entra junto ainda não se vê: nos primeiros segundos, se dois caíram na mesma vaga, o de número maior troca
@@ -206,16 +207,16 @@ function start(mode,testId){
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
-  place(a.x+a.uz*3.2,a.z-a.ux*3.2,a.h);
+  place(a.x+a.uz*2.4,a.z-a.ux*2.4,a.h);
   const idx=CARS.findIndex(c=>c.id===id),k={facil:.85,normal:.97,dificil:1.07}[S.set.diff];
-  [[-3.2,0],[3.2,9],[-3.2,9]].forEach(([off,fw],i)=>{
+  [[-2.4,0],[2.4,9],[-2.4,9]].forEach(([off,fw],i)=>{
    const rid=CARS[Math.max(0,Math.min(CARS.length-1,idx+[1,0,-1][i]))].id,rc=defCfg(rid);rc.color=PAINTS[(idx+i*4+3)%PAINTS.length];rc.stick=['numero','faixas','xadrez'][i];
    const m=addExtra(makeCar(rid,rc,true,false));
    const ai={m,d:fw,off,v:0,x:0,z:0,h:0,k:k*[1.02,.98,.95][i],finish:0};G.ai.push(ai);aiPose(ai);
   });
   G.pd=0;G.pi=0;
-  G.next=gate(0,0,0,0xffc21a,20);G.cp=makeCheckpoints(path);G.ci=0;G.lap=0;moveGate();
-  const s=pathAt(path,4.5);gate(s.x,s.z,s.h,0xffffff,24);
+  G.next=gate(0,0,0,0xffc21a,13);G.cp=makeCheckpoints(path);G.ci=0;G.lap=0;moveGate();
+  const s=pathAt(path,4.5);gate(s.x,s.z,s.h,0xffffff,14);
   G.countdown=3.2;
  }else{
   if(mode==='slalom'){place(-420,-540,HEADING_E);for(let i=0;i<10;i++)cone(-340+i*32,-540);gate(-370,-540,HEADING_E,0x35d07f);gate(-20,-540,HEADING_E,0xff5a4f)}
@@ -233,10 +234,10 @@ function start(mode,testId){
  $('tU').style.display=$('tD').style.display=S.set.gear==='manual'?'':'none';
 }
 function makeCheckpoints(path){const out=[],n=Math.round(path.len/120);for(let i=1;i<=n;i++)out.push(path.len*i/n);return out}
-function moveGate(){const a=pathAt(G.path,G.cp[G.ci]);G.next.position.set(a.x,0,a.z);G.next.rotation.y=a.h}
+function moveGate(){const a=pathAt(G.path,G.cp[G.ci]);G.next.position.set(a.x,alt(a.x,a.z),a.z);G.next.rotation.y=a.h}
 function aiPose(ai){
  const a=pathAt(G.path,ai.d);ai.x=a.x+a.uz*ai.off;ai.z=a.z-a.ux*ai.off;ai.h=a.h;
- ai.m.position.set(ai.x,0,ai.z);ai.m.rotation.y=a.h;
+ inclina(ai.m,ai.x,ai.z,a.h);
 }
 function aiStep(ai,dt,s){
  // velocidade alvo conforme a curva à frente, baseada no desempenho do carro do jogador

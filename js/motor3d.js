@@ -5,8 +5,10 @@ try{renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPrefere
 catch(e){document.body.innerHTML='<p style="padding:30px">Seu navegador não conseguiu iniciar o WebGL. Ative a aceleração de hardware ou use outro navegador.</p>';throw e}
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
 const camera=new THREE.PerspectiveCamera(55,1,.25,2600);
+// alívio automático: se ficar abaixo de ~40 quadros por segundo, baixa resolução e alcance em até 3 degraus (não mexe na qualidade Alta)
+const Alivio={n:0,t:0,q:0,s:0,mede(dt){if(S.set.q==='high'||document.hidden||dt>.25){this.t=this.q=0;return}this.s+=dt;if(this.s<8)return;this.t+=dt;this.q++;if(this.t<3)return;const m=this.t/this.q;this.t=this.q=0;if(m>.025&&this.n<3){this.n++;this.s=4;resize();ajustaSombras()}}};
 function resize(){
- const q=S.set.q;renderer.setPixelRatio(Math.min(devicePixelRatio||1,q==='low'?.75:q==='med'?1.25:2));
+ const q=S.set.q;renderer.setPixelRatio(Math.min(devicePixelRatio||1,q==='low'?.75:q==='med'?1.25:2)*[1,.85,.7,.6][Alivio.n]);
  renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);

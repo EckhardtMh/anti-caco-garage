@@ -12,8 +12,8 @@ const TX={
  asfalto:()=>rep(canvasTex(1024,1024,(c,w,h)=>{c.fillStyle='#4a4b4e';c.fillRect(0,0,w,h);
   for(let i=0;i<70;i++){const x=R2(0,w),y=R2(0,h),r=R2(40,150),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,i%2?'rgba(24,25,27,.2)':'rgba(130,130,128,.12)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
   speck(c,w,h,70000,['#3a3b3e','#5c5d60','#434447','#6d6e70','#333437','#808082'],2.4);
-  for(let i=0;i<4;i++){const x=R2(60,w-300),y=R2(60,h-300),a=R2(90,240),b=R2(60,200);c.fillStyle='rgba(28,29,31,.55)';c.fillRect(x,y,a,b);c.strokeStyle='rgba(12,12,13,.6)';c.lineWidth=5;c.strokeRect(x,y,a,b)}
-  c.lineCap='round';for(let i=0;i<16;i++){let x=R2(60,w-60),y=R2(60,h-60),a=R2(0,6.3);c.strokeStyle=i%3?'rgba(16,16,18,.55)':'rgba(10,10,11,.85)';c.lineWidth=i%3?1.6:4;c.beginPath();c.moveTo(x,y);for(let k=0;k<14;k++){a+=R2(-.6,.6);x+=Math.cos(a)*18;y+=Math.sin(a)*18;c.lineTo(x,y)}c.stroke()}})),
+  for(let i=0;i<1;i++){const x=R2(60,w-300),y=R2(60,h-300),a=R2(90,240),b=R2(60,200);c.fillStyle='rgba(28,29,31,.3)';c.fillRect(x,y,a,b);c.strokeStyle='rgba(12,12,13,.35)';c.lineWidth=4;c.strokeRect(x,y,a,b)}
+  c.lineCap='round';for(let i=0;i<7;i++){let x=R2(60,w-60),y=R2(60,h-60),a=R2(0,6.3);c.strokeStyle=i%3?'rgba(16,16,18,.55)':'rgba(10,10,11,.85)';c.lineWidth=i%3?1.6:4;c.beginPath();c.moveTo(x,y);for(let k=0;k<14;k++){a+=R2(-.6,.6);x+=Math.cos(a)*18;y+=Math.sin(a)*18;c.lineTo(x,y)}c.stroke()}})),
  tinta:()=>TX._t||(TX._t=rep(canvasTex(256,256,(c,w,h)=>{c.fillStyle='rgba(255,255,255,.93)';c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-out';for(let i=0;i<2600;i++){c.fillStyle='rgba(0,0,0,'+R2(.2,.9)+')';c.fillRect(R2(0,w),R2(0,h),R2(1,5),R2(1,4))}}))),
  grama:()=>rep(canvasTex(512,512,(c,w,h)=>{c.fillStyle='#4d6b34';c.fillRect(0,0,w,h);
   for(let i=0;i<60;i++){const x=R2(0,w),y=R2(0,h),r=R2(25,80),g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,['rgba(120,160,60,.3)','rgba(40,85,35,.35)','rgba(150,140,70,.22)'][i%3]);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
@@ -27,7 +27,7 @@ const TX={
 // 5 estilos de fachada: 4 janelas x 4 andares. modo: 0 cor, 1 luz acesa, 2 vidro (reflexo)
 function fachada(tipo,modo){
  let sd=31+tipo*97;const q=()=>(sd=(sd*16807)%2147483647)/2147483647;
- return rep(canvasTex(1024,1024,c=>{const lit=modo===1,ms=modo===2,wall=lit?'#000':ms?'#00f000':['#ece7dc','#aeb7bf','#a9573f','#f3ecdd','#d9d4c8'][tipo];c.fillStyle=wall;c.fillRect(0,0,1024,1024);
+ return rep(canvasTex(1024,1024,c=>{const lit=modo===1,ms=modo===2,wall=lit?'#000':ms?'#00f000':['#ece7dc','#aeb7bf','#a9573f','#f3ecdd','#d9d4c8','#f1eee6','#efe6d6'][tipo];c.fillStyle=wall;c.fillRect(0,0,1024,1024);
   if(modo===0){
    if(tipo===2)for(let y=0;y<1024;y+=14)for(let x=-40;x<1024;x+=44){c.fillStyle=['#a95a42','#9c4e38','#b5654b','#a35540'][Math.floor(q()*4)];c.fillRect(x+(y/14%2)*22,y,42,12)}
    else speck(c,1024,1024,9000,['rgba(0,0,0,.05)','rgba(255,255,255,.12)'],3);
@@ -41,6 +41,8 @@ function fachada(tipo,modo){
    if(tipo===2){f('#e6dcc7',x+58,y+40,140,186);v(x+68,y+50,120,164);f('#e6dcc7',x+125,y+50,6,164);f('#e6dcc7',x+68,y+118,120,6);f('#cbbfa6',x+48,y+218,160,14);f('rgba(0,0,0,.3)',x+48,y+232,160,8)}
    if(tipo===3){f('#fff',x+72,y+60,112,140);v(x+80,y+68,96,124);f('#f4f4f0',x+125,y+68,6,124);f('#f4f4f0',x+80,y+126,96,5);f('#c9c0ae',x+62,y+200,132,12);f('rgba(0,0,0,.25)',x+62,y+212,132,9);for(let k=88;k<176;k+=14)f('#3b3b3d',x+k,y+68,2,124)}
    if(tipo===4){f('#b9b3a6',x,y+226,256,30);v(x+10,y+40,110,178);v(x+150,y+76,84,96);f('#5b5f63',x+62,y+40,5,178);f('#efece4',x+142,y+68,100,8);f('#efece4',x+142,y+172,100,8);f('rgba(160,190,200,.35)',x+4,y+150,124,76);f('#7b7f83',x+4,y+146,124,5)}
+   if(tipo===5){f('#c9ccce',x+44,y+76,168,120);v(x+50,y+82,156,108);f('#c9ccce',x+125,y+82,6,108);f('#d8d2c5',x+36,y+196,184,10);f('rgba(0,0,0,.22)',x+36,y+206,184,8);if(q()<.5)for(let k=58;k<204;k+=12)f('#e9e9e6',x+k,y+82,2.5,108)}
+   if(tipo===6){const vz=['#6b4a2e','#2f5a45','#7a3328','#4a5a6b'][i];f('#fff',x+88,y+64,80,134);v(x+94,y+70,68,122);f('#f4f4f0',x+126,y+70,4,122);f(vz,x+44,y+64,42,134);f(vz,x+170,y+64,42,134);for(let k=70;k<194;k+=9){f('rgba(0,0,0,.28)',x+48,y+k,34,3);f('rgba(0,0,0,.28)',x+174,y+k,34,3)}f('#b9ab95',x+40,y+198,176,10)}
    if(ar&&tipo!==1){f('#d9dadb',x+196,y+206,46,28);f('#8d9093',x+202,y+211,24,18);f('rgba(0,0,0,.3)',x+196,y+234,46,6)}}
  },modo===2));
 }
@@ -92,12 +94,19 @@ const textoTex=(w,h,bg,linhas)=>canvasTex(w,h,c=>{c.fillStyle=bg;c.fillRect(0,0,
  for(const [t,y,s,cor] of linhas){c.fillStyle=cor||'#fff';c.font=`italic 800 ${s}px "Barlow Condensed",system-ui,sans-serif`;c.fillText(t,w/2,y,w-24)}});
 
 // carros parados junto ao meio-fio: poucas malhas instanciadas
+const ESTAC=[];
+function filtraEstacionados(x,z,some){ // detalhado até 140 m; depois uma silhueta simples
+ for(const q of ESTAC){let n=0;if(!some)for(const c of q.l){const d=Math.hypot(c.x-x,c.z-z);if(q.longe?d<140||d>750:d>=140)continue;q.m.setMatrixAt(n,c.mt);if(c.cor)q.m.setColorAt(n,c.cor);n++}q.m.count=n;q.m.visible=n>0;q.m.instanceMatrix.needsUpdate=true;if(q.m.instanceColor)q.m.instanceColor.needsUpdate=true}
+}
 function estacionados(solids,rnd,lista){
  const ids=['gol','uno','chevette','santana','fusca','civic'],cores=[0xb8bcc0,0xe8e8e6,0x1b1d20,0x6d1f22,0x24415f,0x7f858b,0xd6d2c4];
  const pos=lista||[];if(!lista)for(const v of[-360,-180,180,360])for(let p=-500;p<500;p+=9){if(ALL.some(q=>Math.abs(p-q)<30)||rnd()>.14)continue;const s=rnd()<.5?1:-1,o=v+s*(halfW(v)-1.05);pos.push(rnd()<.5?[o,p,s>0?0:Math.PI,1]:[p,o,s>0?-Math.PI/2:Math.PI/2,0])}
  const d=new THREE.Object3D();ids.forEach((id,k)=>{const L=pos.filter((_,i)=>i%ids.length===k),c=makeCar(id,{...defCfg(id),ft:0,color:'#ffffff'},false,false);c.updateMatrixWorld(true);
   c.traverse(o=>{if(!o.isMesh)return;const pint=o.material===c.userData.mats.pintura,mt=pint?new THREE.MeshStandardMaterial({color:0xffffff,roughness:.28,metalness:.2,side:o.material.side}):o.material,m=new THREE.InstancedMesh(o.geometry,mt,L.length);
-   L.forEach(([x,z,h,,y=0,pt=0],i)=>{d.rotation.order='YXZ';d.position.set(x,y,z);d.rotation.set(pt,h,0);d.updateMatrix();m.setMatrixAt(i,d.matrix.clone().multiply(o.matrixWorld));if(pint)m.setColorAt(i,cor(cores[(i*5+k*3)%cores.length]))});m.frustumCulled=false;m.castShadow=!mt.transparent&&pint;m.receiveShadow=false;world.add(m)});
+   L.forEach(([x,z,h,,y=0,pt=0],i)=>{d.rotation.order='YXZ';d.position.set(x,y,z);d.rotation.set(pt,h,0);d.updateMatrix();m.setMatrixAt(i,d.matrix.clone().multiply(o.matrixWorld));if(pint)m.setColorAt(i,cor(cores[(i*5+k*3)%cores.length]))});m.frustumCulled=false;m.castShadow=!mt.transparent&&pint;m.receiveShadow=false;world.add(m);
+   if(lista)ESTAC.push({m,l:L.map(([x,z],i)=>{const M=new THREE.Matrix4();m.getMatrixAt(i,M);return{x,z,mt:M,cor:pint?cor(cores[(i*5+k*3)%cores.length]):null}})})});
+  if(lista){const g=new THREE.BoxGeometry(1,1,1,1,2,1),a=g.attributes.position,W=FORMAS[id].W,C=FORMAS[id].L;for(let i=0;i<a.count;i++){const y=a.getY(i)+.5,t=y>.9;a.setXYZ(i,a.getX(i)*W*(t?.74:1),y<.1?.28:t?1.38:.86,a.getZ(i)*C*(t?.5:1)-(t?.15:0))}g.computeVertexNormals();const m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.2}),L.length);m.frustumCulled=false;world.add(m);
+   ESTAC.push({longe:true,m,l:L.map(([x,z,h,,y=0,pt=0],i)=>{d.position.set(x,y,z);d.rotation.set(pt,h,0);d.updateMatrix();return{x,z,mt:d.matrix.clone(),cor:cor(cores[(i*5+k*3)%cores.length])}})})}
   for(const [x,z,,vert] of L){const a=FORMAS[id].W/2,b=FORMAS[id].L/2-.1;solids.push(vert?[x-a,z-b,x+a,z+b]:[x-b,z-a,x+b,z+a])}});
 }
 (function buildWorld(){
@@ -144,7 +153,7 @@ function estacionados(solids,rnd,lista){
  for(let i=0;i<cuts.length;i+=2){const a=cuts[i],b=cuts[i+1],m=(a+b)/2,l=b-a;for(const s of[-523,523]){wall(m,s,l,.7,.8);wall(s,m,.7,l,.8)}}
 
  // construções
- winMats=[0,1,2,3,4].map(t=>{const g=fachada(t,2),m=fachada(t,0);return L({map:m,emissiveMap:fachada(t,1),emissive:0x000000,vertexColors:true,roughness:1,metalness:1,roughnessMap:g,metalnessMap:g,bumpMap:g,bumpScale:-.05})});
+ winMats=[0,1,2,3,4,5,6].map(t=>{const g=fachada(t,2),m=fachada(t,0);return L({map:m,emissiveMap:fachada(t,1),emissive:0x000000,vertexColors:true,roughness:1,metalness:1,roughnessMap:g,metalnessMap:g,bumpMap:g,bumpScale:-.05})});
  shopMat=L({map:vitrines(false),emissiveMap:vitrines(true),emissive:0x000000,vertexColors:true});
  const vidroSac=new THREE.MeshStandardMaterial({color:cor(0x8fb0b8),transparent:true,opacity:.42,roughness:.08,metalness:.3,vertexColors:true});vidroSac.userData.semSombra=true;const liso=L({vertexColors:true}),telhado=L({map:TX.telha(),vertexColors:true,side:THREE.DoubleSide});
  const trees=[],bushes=[],tufts=[],parks=[],paths=[],benches=[];
@@ -320,7 +329,7 @@ world.add(sun.target);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
 {const s=sun.shadow.camera;s.left=s.bottom=-75;s.right=s.top=75;s.near=20;s.far=420}
 const SOL={x:70,y:130,z:45};
 function ajustaSombras(){
- const q=S.set.q,size=q==='high'?2048:1024;sun.castShadow=q!=='low';grassTufts.visible=q!=='low';
+ const q=S.set.q,size=q==='high'?2048:1024;sun.castShadow=q!=='low'&&Alivio.n<3;grassTufts.visible=q!=='low';
  if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
 }
 function segueSol(){ // a área de sombra acompanha o carro

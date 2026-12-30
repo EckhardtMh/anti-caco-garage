@@ -4,6 +4,7 @@ let last=performance.now(),acc=0;
 function frame(now){
  if(G.state==='pause')lePad();
  requestAnimationFrame(frame);
+ if(G.state==='play')Alivio.mede((now-last)/1000);
  const dt=Math.min(.05,(now-last)/1000);last=now;
  const inGame=G.state!=='menu';
  if(inGame){
