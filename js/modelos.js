@@ -5,13 +5,15 @@
  zf/zr: eixos; x: centro da roda; vp: adesivo do para-brisa [y,z,inclinação,largura]; lado: adesivo lateral [x,y,largura]. */
 const MODELOS={
  chevette:{zf:1.23,zr:-1.165,x:.685,vp:[1.18,.352,-.88,.74,'CARBUTECH'],lado:[.8,.55,1.5]},
+ uno:{zf:1.08,zr:-1.24,x:.67,lado:[.79,.5,1.3]},
+ fusca:{zf:1.2,zr:-1.22,x:.65,lado:[.76,.55,1.1],miolo:[1.0,-.22,.575,.47,.93]},
  gol:{zf:1.15,zr:-1.31,x:.685,lado:[.81,.5,1.4]},
  a3:{zf:1.2,zr:-1.35,x:.76,lado:[.86,.52,1.4]},
  saveiro:{zf:1.46,zr:-1.21,x:.685,lado:[.8,.55,1.3]},
  kadett:{zf:1.25,zr:-1.26,x:.72,lado:[.82,.5,1.4]},
  e30:{zf:1.35,zr:-1.241,x:.709,R:.312,rodas:true,lado:[.845,.55,1.5]}
 };
-const modeloCache={};
+const modeloCache={},vidro2=MC.vidro.clone();vidro2.side=THREE.DoubleSide;compart.add(vidro2);
 function comModelo(id,f){
  let e=modeloCache[id];if(e&&e.cena)return f(e.cena);if(e){if(e.fila)e.fila.push(f);return}
  if(!THREE.GLTFLoader||location.protocol==='file:')return;
@@ -29,11 +31,12 @@ function vesteCarro(car,id,cfg,pecas){
  const M=MODELOS[id],U=car.userData,B=U.body;
  for(const o of[...B.children])if(o!==U.flame){B.remove(o);disposeTree(o)}
  const novo=o=>new THREE.MeshStandardMaterial(o),farol=novo({color:0xdfe6ea,roughness:.12,metalness:.35,emissive:0xfff4dc,emissiveIntensity:.12}),lant=novo({color:cor(0xa01210),roughness:.2,emissive:cor(0xff1408),emissiveIntensity:.12});
- const papel={pintura:U.mats.pintura,vidro:MC.vidro,preto:MC.preto,farol,lant,cromo:MC.cromo||MC.aluminio,'luz+':farol,'luz-':lant,'pisca-':lant,'pisca+':novo({color:cor(0xff8a1a),roughness:.25})};
+ const papel={pintura:U.mats.pintura,vidro:vidro2,preto:MC.preto,farol,lant,cromo:MC.cromo||MC.aluminio,'luz+':farol,'luz-':lant,'pisca-':lant,'pisca+':novo({color:cor(0xff8a1a),roughness:.25})};
  U.mats.farol=farol;U.mats.lant=lant;
  const malha=p=>{let m=papel[p.papel];if(!m){m=p.mat;if(/TAILLIGHT_REFLECTOR-|HEADLIGHT_REFLECTOR\+/.test(p.papel)){m=papel[p.papel]=p.mat.clone();const t=/TAIL/.test(p.papel);m.emissive=cor(t?0xff1408:0xfff4dc);m.emissiveMap=null;m.emissiveIntensity=.12;U.mats[t?'lant':'farol']=m}}
   const o=new THREE.Mesh(p.geo,m);o.castShadow=!m.transparent;o.receiveShadow=p.tipo==='c';return o};
  for(const p of pecas)if(p.tipo==='c')B.add(malha(p));
+ if(M.miolo){const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),MC.vidro);o.position.set(0,M.miolo[0],M.miolo[1]);o.scale.set(M.miolo[2],M.miolo[3],M.miolo[4]);B.add(o)} // modelo sem vidros: volume escuro atrás das janelas
  const adesivo=(w,h,mt)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mt);o.renderOrder=2;B.add(o);return o};
  if(M.vp){const o=adesivo(M.vp[3],M.vp[3]*.13,matTexto(M.vp[4],'#ffffff'));o.position.set(0,M.vp[0],M.vp[1]);o.rotation.x=M.vp[2]}
  if(cfg.stick&&cfg.stick!=='none'&&cfg.stick!=='faixas')for(const s of[1,-1]){const o=adesivo(M.lado[2],M.lado[2]*.25,new THREE.MeshStandardMaterial({map:decalTex(cfg.stick),transparent:true,depthWrite:false,roughness:.4}));o.position.set(s*(M.lado[0]+.012),M.lado[1],0);o.rotation.y=s*Math.PI/2}
