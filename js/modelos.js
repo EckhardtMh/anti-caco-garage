@@ -5,6 +5,10 @@
  zf/zr: eixos; x: centro da roda; vp: adesivo do para-brisa [y,z,inclinação,largura]; lado: adesivo lateral [x,y,largura]. */
 const MODELOS={
  chevette:{zf:1.23,zr:-1.165,x:.685,vp:[1.18,.352,-.88,.74,'CARBUTECH'],lado:[.8,.55,1.5]},
+ gol:{zf:1.15,zr:-1.31,x:.685,lado:[.81,.5,1.4]},
+ a3:{zf:1.2,zr:-1.35,x:.76,lado:[.86,.52,1.4]},
+ saveiro:{zf:1.46,zr:-1.21,x:.685,lado:[.8,.55,1.3]},
+ kadett:{zf:1.25,zr:-1.26,x:.72,lado:[.82,.5,1.4]},
  e30:{zf:1.35,zr:-1.241,x:.709,R:.312,rodas:true,lado:[.845,.55,1.5]}
 };
 const modeloCache={};
@@ -16,7 +20,7 @@ function comModelo(id,f){
 }
 function metade(geo,frente){const p=geo.attributes.position,ix=geo.index.array,r=[];for(let i=0;i<ix.length;i+=3)if((p.getZ(ix[i])+p.getZ(ix[i+1])+p.getZ(ix[i+2])>0)===frente)r.push(ix[i],ix[i+1],ix[i+2]);const g=geo.clone();g.setIndex(r);return g}
 function separa(cena){const l=[];cena.updateMatrixWorld(true);
- cena.traverse(o=>{if(!o.isMesh)return;let n=o;while(n&&!/^[crf]_/.test(n.name))n=n.parent;const tipo=n?n.name[0]:'c',papel=o.material.name;o.geometry.applyMatrix4(o.matrixWorld);
+ cena.traverse(o=>{if(!o.isMesh)return;let n=o;while(n&&!/^[crf]_/.test(n.name))n=n.parent;const tipo=n?n.name[0]:'c',papel=o.material.name;o.geometry.applyMatrix4(o.matrixWorld);if(o.material.flatShading||!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
   const m=o.material;for(const k of['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap'])if(m[k]){m[k].anisotropy=4;compart.add(m[k])}compart.add(m);
   const põe=(geo,p)=>{compart.add(geo);l.push({geo,mat:m,papel:p,tipo})};
   if(/^(luz|pisca)$|LIGHT_REFLECTOR/.test(papel)){põe(metade(o.geometry,true),papel+'+');põe(metade(o.geometry,false),papel+'-')}else põe(o.geometry,papel)});
@@ -25,7 +29,7 @@ function vesteCarro(car,id,cfg,pecas){
  const M=MODELOS[id],U=car.userData,B=U.body;
  for(const o of[...B.children])if(o!==U.flame){B.remove(o);disposeTree(o)}
  const novo=o=>new THREE.MeshStandardMaterial(o),farol=novo({color:0xdfe6ea,roughness:.12,metalness:.35,emissive:0xfff4dc,emissiveIntensity:.12}),lant=novo({color:cor(0xa01210),roughness:.2,emissive:cor(0xff1408),emissiveIntensity:.12});
- const papel={pintura:U.mats.pintura,vidro:MC.vidro,preto:MC.preto,farol,'luz+':farol,'luz-':lant,'pisca-':lant,'pisca+':novo({color:cor(0xff8a1a),roughness:.25})};
+ const papel={pintura:U.mats.pintura,vidro:MC.vidro,preto:MC.preto,farol,lant,cromo:MC.cromo||MC.aluminio,'luz+':farol,'luz-':lant,'pisca-':lant,'pisca+':novo({color:cor(0xff8a1a),roughness:.25})};
  U.mats.farol=farol;U.mats.lant=lant;
  const malha=p=>{let m=papel[p.papel];if(!m){m=p.mat;if(/TAILLIGHT_REFLECTOR-|HEADLIGHT_REFLECTOR\+/.test(p.papel)){m=papel[p.papel]=p.mat.clone();const t=/TAIL/.test(p.papel);m.emissive=cor(t?0xff1408:0xfff4dc);m.emissiveMap=null;m.emissiveIntensity=.12;U.mats[t?'lant':'farol']=m}}
   const o=new THREE.Mesh(p.geo,m);o.castShadow=!m.transparent;o.receiveShadow=p.tipo==='c';return o};

@@ -331,6 +331,13 @@ const camLivre={yaw:0,pit:0,zoom:1,id:null,x:0,y:0,t:0};
  c.addEventListener('pointermove',e=>{if(camLivre.id!==e.pointerId||G.state!=='play')return;camLivre.yaw-=(e.clientX-camLivre.x)*.006;camLivre.pit=Math.max(-.5,Math.min(1.1,camLivre.pit+(e.clientY-camLivre.y)*.004));camLivre.x=e.clientX;camLivre.y=e.clientY;camLivre.t=2});
  for(const n of['pointerup','pointercancel'])c.addEventListener(n,e=>{if(camLivre.id===e.pointerId)camLivre.id=null});
  c.addEventListener('wheel',e=>{if(G.state==='play'){e.preventDefault();camLivre.zoom=Math.max(.55,Math.min(2.2,camLivre.zoom*(1+Math.sign(e.deltaY)*.1)))}},{passive:false})})();
+// cabine da primeira pessoa: painel, volante, colunas, teto e capô na cor do carro (banco do motorista à esquerda)
+let cabine=null;
+function fazCabine(){const g=new THREE.Group(),c=S.cars[S.sel]||{color:'#888888'},m=mat(0x17181b),m2=mat(0x26282d),pt=paintMat(CAR[spec.id]&&S.cars[spec.id]?S.cars[spec.id]:c),add=(geo,mt,x,y,z,rx=0,rz=0)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.rotation.set(rx,0,rz);g.add(o);return o},bx=(a,b,d)=>new THREE.BoxGeometry(a,b,d);
+ add(bx(1.42,.26,.5),m,0,.76,.78,.12);add(bx(.42,.1,.2),m2,.36,.915,.68);add(bx(1.36,.05,1.15),pt,0,.83,1.55,.07);
+ for(const s of[1,-1]){const a=new THREE.Vector3(s*.72,.88,.86),b=new THREE.Vector3(s*.58,1.4,.12),o=add(new THREE.CylinderGeometry(.028,.034,a.distanceTo(b),8),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());add(bx(.06,.3,1.5),m,s*.74,.72,.1)}
+ add(bx(1.2,.05,.16),m,0,1.42,.08);add(bx(.24,.07,.02),mat(0x5b6570),0,1.32,.3);
+ const v=new THREE.Group(),r=new THREE.Group();v.position.set(.36,.86,.46);v.rotation.x=.42;r.add(new THREE.Mesh(new THREE.TorusGeometry(.17,.016,10,32),m2),new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.03,18).rotateX(Math.PI/2),m2));for(const a of[0,2.1,4.2]){const o=new THREE.Mesh(bx(.03,.16,.014),m2);o.position.set(Math.sin(a+Math.PI)*.085,Math.cos(a+Math.PI)*.085,0);o.rotation.z=-(a+Math.PI);r.add(o)}v.add(r);g.add(v);g.userData={volante:r,id:car};car.add(g);return g}
 function cycleCam(){camLivre.yaw=camLivre.pit=0;S.set.cam=(S.set.cam+1)%3;camPos=null;save()}
 function updateCamera(dt){
  const fx=Math.sin(P.h),fz=Math.cos(P.h),v=Math.abs(P.vf);
@@ -347,10 +354,12 @@ function updateCamera(dt){
  const mode=S.set.cam,back=mode===1?12:7,up=mode===1?5.2:2.6,portrait=camera.aspect<1;
  if(camLivre.id===null&&(camLivre.yaw||camLivre.pit)){camLivre.t-=dt;if(camLivre.t<0&&v>3){camLivre.yaw=Math.atan2(Math.sin(camLivre.yaw),Math.cos(camLivre.yaw));const q=Math.max(0,1-dt*2.5);camLivre.yaw*=q;camLivre.pit*=q;if(Math.abs(camLivre.yaw)+Math.abs(camLivre.pit)<.004)camLivre.yaw=camLivre.pit=0}}
  const sh=G.shake;G.shake=Math.max(0,G.shake-dt*1.8);
- if(mode===2){camera.position.set(P.x+fx*.3,1.45+U.baseY*.3,P.z+fz*.3);const a=P.h+camLivre.yaw;camera.lookAt(P.x+fx*.3+Math.sin(a)*20,1.1-camLivre.pit*14,P.z+fz*.3+Math.cos(a)*20)}
+ if(cabine&&cabine.userData.id!==car)cabine=null;if(cabine)cabine.visible=mode===2;
+ if(mode===2){if(!cabine)cabine=fazCabine();cabine.userData.volante.rotation.z=-P.steer*5;cabine.rotation.z=U.body.rotation.z*.6;cabine.rotation.x=U.body.rotation.x*.6;
+  const ex=.36,ez=-.12;camera.position.set(P.x+fz*ex+fx*ez,1.17,P.z-fx*ex+fz*ez);const a=P.h+camLivre.yaw;camera.lookAt(camera.position.x+Math.sin(a)*20,.1-camLivre.pit*14,camera.position.z+Math.cos(a)*20)}
  else{const a=camH+camLivre.yaw,bx=Math.sin(a),bz=Math.cos(a),k=(portrait?1.25:1)*camLivre.zoom,ds=Math.hypot(back,up)*k,el=Math.max(.04,Math.min(1.4,Math.atan2(up,back)+camLivre.pit)),fr=4*Math.max(0,Math.cos(camLivre.yaw))*Math.max(0,1-Math.abs(camLivre.pit));
   camera.position.set(P.x-bx*Math.cos(el)*ds,Math.max(.35,Math.sin(el)*ds),P.z-bz*Math.cos(el)*ds);camera.lookAt(P.x+bx*fr,(portrait?0:-.25)+(4-fr)*.2,P.z+bz*fr)}
  camera.position.x+=(Math.random()-.5)*sh;camera.position.y+=(Math.random()-.5)*sh;
  U.body.visible=mode!==2;
- const fov=(portrait?72:55)+Math.min(16,v*.2);
+ const fov=(portrait?72:mode===2?66:55)+Math.min(16,v*.2);
  if(Math.abs(camera.fov-fov)>.2){camera.fov=fov;camera.updateProjectionMatrix()}}

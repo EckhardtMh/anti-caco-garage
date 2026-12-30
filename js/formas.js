@@ -169,6 +169,10 @@ function makeCar(id,cfg,withDecal=true,qual=true){
  body.position.y=(cfg.susp||0)/100;car.userData={flame,body,wheels,L,W,baseY:body.position.y,mats,ee:F.ee,zf,zr,R};
  return car;
 }
+FORMAS.a3={...FORMAS.gol,L:4.15,W:1.74,ee:2.55,R:.31};FORMAS.kadett={...FORMAS.gol,L:4,W:1.68,ee:2.52,R:.29};FORMAS.saveiro={...FORMAS.gol,L:4.3,W:1.66,ee:2.67,R:.29};
+// Royale: perua da mesma base do Santana (teto até a traseira)
+FORMAS.royale={...FORMAS.santana,L:4.6,ft:0,cab:{...FORMAS.santana.cab,c1:-1.86,c0:-2.2,H:1.44},vid:{...FORMAS.santana.vid,b:[-.17,-.95]},det(k){const t=k.texto;k.texto=(a,...r)=>t(/santana/i.test(a)?'ROYALE':/^(mi|2\.0|2000)/i.test(a)?'GHIA':a,...r);FORMAS.santana.det.call(this,k)}};
+Object.assign(RODA_ORIG,{a3:'cinco',kadett:'cinco',saveiro:'orbital',royale:'multi'});if(!RIMS.some(r=>r[0]==='orbital'))RODA_ORIG.saveiro=RODA_ORIG.gol;
 FORMAS.e30={...FORMAS.m3,L:4.36,W:1.74,ee:2.59,fo:.77,R:.312};RODA_ORIG.e30='multi';
 CARS.forEach(c=>{const f=FORMAS[c.id];c.L=f.L;c.W=f.W});
 function luzesCarro(car,farol,freio){const m=car.userData.mats;m.farol.emissiveIntensity=farol?1.5:.12;m.lant.emissiveIntensity=freio?2.2:farol?.7:.12}
