@@ -136,7 +136,7 @@ function collide(dt){
    for(let i=0,j=p.length-1;i<p.length;j=i++){const ax=p[j][0],az=p[j][1],ex=p[i][0]-ax,ez=p[i][1]-az,t=Math.max(0,Math.min(1,((cx-ax)*ex+(cz-az)*ez)/(ex*ex+ez*ez||1))),dx=cx-ax-ex*t,dz=cz-az-ez*t,d=Math.hypot(dx,dz);if(d<b){b=d;nx=dx;nz=dz}if((p[i][1]>cz)!==(p[j][1]>cz)&&cx<(p[j][0]-p[i][0])*(cz-p[i][1])/(p[j][1]-p[i][1])+p[i][0])den=!den}
    if(b<1e-4||(!den&&b>=r))continue;if(den)hit(-nx/b,-nz/b,b+r);else hit(nx/b,nz/b,r-b);cx=P.x+Math.sin(P.h)*o;cz=P.z+Math.cos(P.h)*o}
   for(const c of circles){const dx=cx-c[0],dz=cz-c[1],m=r+c[2];if(Math.abs(dx)>m||Math.abs(dz)>m)continue;const d=Math.hypot(dx,dz);if(d<m&&d>1e-4)hit(dx/d,dz/d,m-d)}
-  for(const ai of[...G.ai,...Rede.carros()]){for(const q of[1.2,-1.2]){const dx=cx-(ai.x+Math.sin(ai.h)*q),dz=cz-(ai.z+Math.cos(ai.h)*q),d=Math.hypot(dx,dz),m=r+.9;if(d<m&&d>1e-4){hit(dx/d,dz/d,m-d);ai.v*=.97}}}
+  for(const ai of[...G.ai,...(G.semBater>performance.now()?[]:Rede.carros())]){for(const q of[1.2,-1.2]){const dx=cx-(ai.x+Math.sin(ai.h)*q),dz=cz-(ai.z+Math.cos(ai.h)*q),d=Math.hypot(dx,dz),m=r+.9;if(d<m&&d>1e-4){hit(dx/d,dz/d,m-d);ai.v*=.97}}}
   for(const c of G.cones){if(c.hit)continue;if(Math.hypot(cx-c.x,cz-c.z)<r+.3){c.hit=true;c.vx=P.vx*1.1;c.vz=P.vz*1.1;c.vy=4;sfx.crash(5);P.vx*=.96;P.vz*=.96}}
  }
 }
@@ -200,7 +200,9 @@ function start(mode,testId){
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
  SC.usa(mode==='free'||mode==='online');
  if(mode==='free')place(26,-646.5,-Math.PI/2); // largada no posto
- else if(mode==='online'){const k=Rede.vaga()+Math.floor(Math.random()*7)*2;const v=[[23,-646.5],[30,-646.5],[23,-654.8],[30,-654.8],[23,-639],[30,-639],[16.8,-650],[16.8,-641]][k%8];place(v[0],v[1],-Math.PI/2)}
+ else if(mode==='online'){const V=[[23,-646.5],[30,-646.5],[23,-654.8],[30,-654.8],[23,-639],[30,-639],[16.8,-650],[16.8,-641]],livre=i=>!Rede.carros().some(o=>Math.hypot(o.x-V[i][0],o.z-V[i][1])<5),vaga=()=>{const l=V.map((_,i)=>i).filter(livre),i=l.length?l[Math.floor(Math.random()*l.length)]:0;place(V[i][0],V[i][1],-Math.PI/2);return i};let i=vaga(),n=0;
+  // quem entra junto ainda não se vê: nos primeiros segundos, se dois caíram na mesma vaga, o de número maior troca
+  G.semBater=performance.now()+3500;const iv=setInterval(()=>{if(++n>7||G.mode!=='online'||Math.abs(P.vf)>1.5)return clearInterval(iv);if(Rede.vaga()>0&&!livre(i))i=vaga()},500)}
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
