@@ -91,7 +91,9 @@ function relevoAntes(){ // força da ladeira para o próximo passo da física
  if(!SC.on||P.ar){P.gx=P.gz=0;return}const d=2,a=(alt(P.x+d,P.z)-alt(P.x-d,P.z))/(2*d),b=(alt(P.x,P.z+d)-alt(P.x,P.z-d))/(2*d),k=-9.81/(1+a*a+b*b);P.gx=a*k;P.gz=b*k}
 function relevoDepois(dt){ // altura, saltos e pouso
  const g=alt(P.x,P.z),va=P.vy||0;P.vy=va-9.81*dt;P.y=(P.y||0)+P.vy*dt;
- if(P.y<=g+(P.ar?0:.05)){const sobe=(alt(P.x+P.vx*.05,P.z+P.vz*.05)-g)/.05;if(P.ar&&va<sobe-2.5)G.shake=Math.max(G.shake||0,Math.min(.35,(sobe-va)*.05));P.y=g;P.vy=sobe;P.ar=false}else P.ar=P.y>g+.12}
+ if(P.y<=g+(P.ar?0:.05)){const sobe=(alt(P.x+P.vx*.05,P.z+P.vz*.05)-g)/.05;if(P.ar&&va<sobe-2.5)G.shake=Math.max(G.shake||0,Math.min(.35,(sobe-va)*.05));if(P.ar)P.sv=(P.sv||0)+clampF(va-sobe,-3,0);P.y=g;P.vy=sobe;P.ar=false;
+  const fv=P.svy===undefined?sobe:P.svy+(sobe-P.svy)*Math.min(1,dt*14);P.az=clampF((fv-(P.svy===undefined?fv:P.svy))/Math.max(dt,.001),-8,18);P.svy=fv} // lombada alivia, valeta comprime
+ else P.ar=P.y>g+.12}
 function rodaXZ(i){const U=car.userData,s=Math.sin(P.h),c=Math.cos(P.h),x=(i%2?-1:1)*(U.W/2-.1),z=i<2?U.zf:U.zr;return[P.x+c*x+s*z,P.z-s*x+c*z]}
 function fxStep(dt){
  const fl=car&&car.userData.flame;
@@ -184,7 +186,7 @@ function cone(x,z){
 }
 function clearRun(){G.extra.forEach(o=>{world.remove(o);disposeTree(o)});G.extra=[];G.ai=[];G.cones=[];G.gates=[];G.path=null}
 const HEADING_E=Math.PI/2;
-function place(x,z,h){P.x=x;P.z=z;P.h=h;P.y=alt(x,z);P.vy=0;P.ar=false;P.vx=P.vz=P.vf=0;P.steer=0;P.gear=1;P.rpm=900;P.cut=0;P.boost=0;zeraDinamica(P);P.maxK=0;P.beta=0;P.vl=0;P.two=false;wasLoad=false;sfx.turbo(0);P.pau=false;P.lim=false;P.limT=0;P.odo=0;P.spin=0;P.flame=0;P.arm=0;P.turn=0;P.giros=0;lastWheel=[null,null,null,null]}
+function place(x,z,h){P.x=x;P.z=z;P.h=h;P.y=alt(x,z);P.vy=0;P.ar=false;P.svy=undefined;P.vx=P.vz=P.vf=0;P.steer=0;P.gear=1;P.rpm=900;P.cut=0;P.boost=0;zeraDinamica(P);P.maxK=0;P.beta=0;P.vl=0;P.two=false;wasLoad=false;sfx.turbo(0);P.pau=false;P.lim=false;P.limT=0;P.odo=0;P.spin=0;P.flame=0;P.arm=0;P.turn=0;P.giros=0;lastWheel=[null,null,null,null]}
 function start(mode,testId){
  sfx.stopPreview();clearRun();clearFx();G.mode=mode;G.testId=testId||null;
  const id=testId||S.sel,cfg=S.cars[id]||defCfg(id);spec=carro(id,cfg);phys=physicsFor(CAR[id],cfg);G.base=physicsFor(CAR[id],cfg,true);
@@ -359,8 +361,9 @@ function updateCamera(dt){
  inclina(car,P.x,P.z,P.h,P.y);
  const U=car.userData;
  const vib=(P.lim||P.two?.004:0)*(Math.random()-.5);
- U.body.rotation.z+=((P.ayf||0)*.0052*(spec.cg/.5)+vib-U.body.rotation.z)*Math.min(1,dt*9);
- U.body.rotation.x+=(-(P.axf||0)*.0042-U.body.rotation.x)*Math.min(1,dt*8);
+ // carroceria segue a suspensão calculada em fisica.js
+ if(U.by===undefined)U.by=U.body.position.y;U.body.position.y=U.by+clampF(P.sy||0,-.05,.07);
+ U.body.rotation.z=clampF(P.rol||0,-.14,.14)+vib;U.body.rotation.x=-clampF(P.arf||0,-.1,.1);
  U.wheels.forEach((w,i)=>{w.spin.rotation.x+=w.sg*Math.max(-34,Math.min(34,(P.w?P.w[i]:0)))*dt;if(w.front)w.g.rotation.y=P.steer});
  luzesCarro(car,S.set.time!=='dia',P.brk);Rede.desenha(dt);
  { // farol: sai da frente do carro e acompanha a inclinação dele

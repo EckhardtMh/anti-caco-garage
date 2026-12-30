@@ -20,7 +20,13 @@ function physicsFor(s,cfg,stock,deps){ // junta carro + preparação nos número
  // potência/torque reais do motor + ganho de preparação
  const k=m.base/e.hp,tq=e.tq*GR*k,wp=e.rp*Math.PI/30,tp=Math.min(tq*.99,m.base*735.5/wp);
  const ph={vmax:Math.cbrt(m.cv/s.hp)*vm,aero,mu,grip:mu*GR,brake:mu*GR*.97,m:kg,ef,tr:s.tr,gb:s.gb,fd:s.fd,R:s.R,a,b,L,track,cg,lsd:s.lsd,cl:s.cl||0,
-  Iz:kg*(a*b*.98+.05),tq,tp,rt:e.rt,rp:e.rp,muX:m.pneu?1.42:1.17,lim:s.lim&&!m.ft?s.lim/3.6:0,awdF:.32,abs:true,up:Math.cbrt(m.cv/s.hp),W:m.base*735.5*ef,...m};
+  Iz:kg*(a*b*.98+.05),tq,tp,rt:e.rt,rp:e.rp,muX:m.pneu?1.42:s.id==='911'?1.24:1.17,lim:s.lim&&!m.ft?s.lim/3.6:0,awdF:.32,abs:true,up:Math.cbrt(m.cv/s.hp),W:m.base*735.5*ef,...m};
+ /* suspensão: molas pela frequência natural (carro de rua ~1,3 Hz), amortecedor, barra estabilizadora */
+ const duro=1+Math.max(0,-susp)*.06,esporte=s.mu>=.95?1.25:1,fq=1.25*Math.sqrt(duro)*esporte,mf=kg*b/L/2,mt=kg*a/L/2;
+ const kf=mf*(6.283*fq)**2,kt=mt*(6.283*fq*1.1)**2,rf=s.tr==='fwd'?.66:s.tr==='awd'?.6:.6,rolF=kf*track*track/2,rolT=kt*track*track/2,tot=Math.max(rolF/rf,rolT/(1-rf))*(1+.15*(duro-1));
+ ph.s={k:[kf,kt],c:[.68*Math.sqrt(kf*mf),.68*Math.sqrt(kt*mt)],barra:[Math.max(0,tot*rf-rolF),Math.max(0,tot*(1-rf)-rolT)],rf,Ir:kg*.3,Ia:kg*L*L*.2};
+ // ângulo de deriva no pico: borracha e geometria da frente cedem mais que as de trás (sobesterço de fábrica)
+ ph.AP=s.tr==='fwd'?[.158,.118]:s.tr==='awd'?[.15,.122]:[.152,.12];
  ph.gears=s.gb.map(g=>ph.red*Math.PI/30/(g*s.fd)*s.R);return ph;
 }
 function torque(ph,rpm){ // N·m com acelerador no fundo, sem o turbo extra
@@ -29,7 +35,7 @@ function torque(ph,rpm){ // N·m com acelerador no fundo, sem o turbo extra
  if(rpm<rp){const x=(rpm-rt)/(rp-rt);return tq+(tp-tq)*x*x*(1.6-.6*x)}
  return Math.max(tp*.4,tp*(1-1.5*(rpm/rp-1)-1.5*(rpm/rp-1)**2));
 }
-function zeraDinamica(P){P.r=0;P.w=[0,0,0,0];P.axf=0;P.ayf=0;P.thr=0;P.absK=[1,1,1,1];P.tc=1;P.sk=[0,0,0,0];P.kap=[0,0,0,0];P.Fz=[0,0,0,0];P.vx=P.vz=P.vf=0;P.clutch=0;P.corte=0;P.lim=false}
+function zeraDinamica(P){P.sy=P.sv=P.arf=P.arfv=P.rol=P.rolv=P.axs=P.ays=0;P.az=0;P.tl=[0,0,0,0];P.r=0;P.w=[0,0,0,0];P.axf=0;P.ayf=0;P.thr=0;P.absK=[1,1,1,1];P.tc=1;P.sk=[0,0,0,0];P.kap=[0,0,0,0];P.Fz=[0,0,0,0];P.vx=P.vz=P.vf=0;P.clutch=0;P.corte=0;P.lim=false}
 
 /* inp: gas 0..1, brk 0..1, hand bool, dir -1..1 (esquerda +), assist 0..2, piso (1 asfalto, <1 grama) */
 function dinamica(P,ph,inp,dt){
@@ -37,18 +43,29 @@ function dinamica(P,ph,inp,dt){
  const s=Math.sin(P.h),c=Math.cos(P.h),u=P.vx*s+P.vz*c,v=P.vx*c-P.vz*s,sp=Math.hypot(u,v);
  const {m,a,b,L,track,R,cg}=ph,rev=P.gear<0,ass=inp.assist===undefined?1:inp.assist,muP=ph.mu*(inp.piso||1);
  /* ----- direção: o limite cai com a velocidade até o pico de aderência do pneu dianteiro ----- */
- const AP=.145,KP=.1; // ângulo (tan) e escorregamento no pico
+ const AP=ph.AP[0],KP=.1; // ângulo (tan) e escorregamento no pico
  const beta=sp>3&&u>0?Math.atan2(v,u):0;
- const dmax=Math.min(.6,L*muP*GR/Math.max(9,u*u)+AP*(ass?.92:1.5));
+ const dmax=Math.min(.6,L*muP*GR/Math.max(9,u*u)+AP*(ass?.8:1.5));
  let alvo=inp.dir*dmax;
- if(ass&&u>4){const lim=.55,ct=clampF((beta-P.r*.09)*(inp.hand?.35:.95),-lim,lim);if(Math.abs(beta)>.07)alvo=clampF(alvo+ct,-.6,.6)}
- const taxa=(inp.dir?2.6:3.6)*(Math.abs(beta)>.12?2:1)/(1+Math.max(0,u)/60);
+ if(ass&&u>4){ // contra-esterço: só quando a traseira escapa de verdade, e nunca soma ao que o jogador já virou para o mesmo lado
+  const ex=Math.abs(beta)-.105;if(ex>0&&beta*P.r<0){const ct=clampF(beta*(inp.hand?.4:1)-P.r*.1,-.55,.55)*Math.min(1,ex/.06);alvo=alvo*ct>0?(ex>.12?Math.sign(ct)*Math.max(Math.abs(alvo),Math.abs(ct)):alvo):clampF(alvo*(ph.tr==='fwd'?.6:.8)+ct,-.6,.6)}}
+ const taxa=(inp.dir?2.2:3)*(ass&&Math.abs(beta)>.16&&beta*P.r<0?2:1)/(1+Math.max(0,u)/22); // braço de gente: em alta o volante gira menos rápido
  P.steer+=clampF(alvo-P.steer,-taxa*dt,taxa*dt);
  const cd=Math.cos(P.steer),sd=Math.sin(P.steer);
  /* ----- carga em cada roda ----- */
- const down=ph.cl*u*u,lz=m*GR,dLong=m*P.axf*cg/L/2,dLat=m*P.ayf*cg/track;
- const fF=(lz*b/L+down*.4)/2,fR=(lz*a/L+down*.6)/2,rf=ph.tr==='fwd'?.52:.56; // mais rolagem na frente = mais sobesterço
+ const down=ph.cl*u*u,lz=m*GR,Q=ph.s,GEO=.25,dLong=m*P.axs*cg/L/2*GEO,dLat=m*P.ays*cg/track*GEO; // parte da transferência passa direto pelos braços
+ const fF=(lz*b/L+down*.4)/2,fR=(lz*a/L+down*.6)/2,rf=Q.rf;
  const Fz=[Math.max(0,fF-dLong-dLat*rf),Math.max(0,fF-dLong+dLat*rf),Math.max(0,fR+dLong-dLat*(1-rf)),Math.max(0,fR+dLong+dLat*(1-rf))];
+ { // carroceria sobre molas: altura (sy), arfagem (arf, frente para cima +) e rolagem (rol, lado +x para cima +)
+  let FY=0,MA=0,MR=0;const pisoR=(inp.piso||1)<1?.014:.0028,X=P.x||0,Z=P.z||0;
+  for(let i=0;i<4;i++){const fr=i<2,e=fr?0:1,x=fr?a:-b,y=(i%2?-1:1)*track/2,px=X+c*y+s*x,pz=Z-s*y+c*x;
+   const o=sp>.5?(Math.sin(px*1.9+pz*1.3)+Math.sin(pz*2.7-px*.8)+.6*Math.sin((px+pz)*5.1))*pisoR:0; // ondulação do piso
+   const d=P.sy+P.arf*x+P.rol*y-o,vd=P.sv+P.arfv*x+P.rolv*y;
+   let F=-Q.k[e]*d-Q.c[e]*vd*(vd<0?.75:1.25)-Q.barra[e]*P.rol/(track*(i%2?-1:1)); // amortecedor segura mais na volta
+   if(d<-.085)F+=(-.085-d)*Q.k[e]*6; // batente
+   F=Math.max(-Fz[i],F);Fz[i]+=F;FY+=F;MA+=F*x;MR+=F*y}
+  P.sv+=(FY/m-(P.az||0))*dt;P.arfv+=(MA+m*P.axs*cg*(1-GEO))/Q.Ia*dt;P.rolv+=(MR+m*P.ays*cg*(1-GEO))/Q.Ir*dt;
+  P.sy+=P.sv*dt;P.arf+=P.arfv*dt;P.rol+=P.rolv*dt}
  /* ----- motor e embreagem ----- */
  P.thr+=clampF(inp.gas-P.thr,-dt*9,dt*5.5);
  P.corte=Math.max(0,(P.corte||0)-dt);
@@ -82,14 +99,16 @@ function dinamica(P,ph,inp,dt){
  const IE=.13+.02*(ph.e.cyl||4)/2,Imot=preso?IE*G*G/(ph.tr==='awd'?4:2):0;
  /* ----- freios ----- */
  const segura=inp.gas>.5&&inp.brk>.5&&sp<4; // acelerador + freio parado: queima pneu (freio só no eixo sem tração)
- const Bt=inp.brk*m*GR*1.25*R,vias=clampF(b/L+muP*cg/L,.5,.86);
+ const Bt=inp.brk*m*GR*1.25*R,vias=clampF(b/L+muP*cg/L+.05,.55,.88); // um pouco mais de freio na frente, como de fábrica
  let Fx=0,Fy=0,Mz=0,maxK=0;
  for(let i=0;i<4;i++){
   const fr=i<2,x=fr?a:-b,y=(i%2?-1:1)*track/2,motriz=ph.tr==='awd'||(ph.tr==='fwd')===fr;
   let wu=u-P.r*y,wv=v+P.r*x;if(fr){const q=wu*cd+wv*sd;wv=-wu*sd+wv*cd;wu=q}
-  const roda=w[i]*R,Vr=Math.max(Math.abs(wu),Math.abs(roda),2.2),kap=(roda-wu)/Vr,tan=wv/Math.max(Math.abs(wu),2.6);
-  const sx=kap/KP,sy=tan/AP,ss=Math.hypot(sx,sy),carga=1-.09*(Fz[i]/(m*GR/4)-1); // pneu mais carregado rende menos por quilo
-  const mx=muP*clampF(carga,.75,1.12)*Fz[i],f=ss>1e-4?mx*magica(ss)/ss:mx*MF_B*MF_C;
+  const roda=w[i]*R,Vr=Math.max(Math.abs(wu),Math.abs(roda),2.2),kap=(roda-wu)/Vr,tan0=wv/Math.max(Math.abs(wu),2.6),AE=ph.AP[fr?0:1];
+  // o pneu leva meio metro rodando para deformar e gerar força lateral
+  P.tl[i]+=(tan0-P.tl[i])*Math.min(1,dt*(Math.abs(wu)/.42+90*Math.max(0,1-Math.abs(wu)/9)));const tan=P.tl[i];
+  const sx=kap/KP,sy=tan/AE,ss=Math.hypot(sx,sy),carga=1-.12*(Fz[i]/(m*GR/4)-1); // pneu mais carregado rende menos por quilo
+  const mx=muP*clampF(carga,.72,1.1)*Fz[i],f=ss>1e-4?mx*magica(ss)/ss:mx*MF_B*MF_C;
   const fx=f*sx*(motriz&&kap>0?ph.muX:1),fy=-f*sy;
   P.kap[i]=kap;P.sk[i]=Fz[i]>50?clampF((ss-1.05)/2.2,0,1)*clampF(Math.max(Math.abs(roda-wu),Math.abs(wv))/3.5,0,1):0;
   // giro da roda, com solução implícita (estável mesmo parado)
@@ -107,6 +126,7 @@ function dinamica(P,ph,inp,dt){
  Fx-=ph.aero*u*Math.abs(u)+(inp.piso<1?m*.9*Math.sign(u)*Math.min(1,Math.abs(u)):0);
  if(ass===2&&sp>8){const ref=clampF(u*Math.tan(P.steer)/L,-muP*GR/u,muP*GR/u);Mz+=(ref-P.r)*ph.Iz*2.6} // controle de estabilidade
  const ax=Fx/m,ay=Fy/m;
+ P.axs+=(ax-P.axs)*Math.min(1,dt*35);P.ays+=(ay-P.ays)*Math.min(1,dt*35);
  P.axf+=(ax-P.axf)*Math.min(1,dt*11);P.ayf+=(ay-P.ayf)*Math.min(1,dt*11);
  P.vx+=(s*ax+c*ay)*dt;P.vz+=(c*ax-s*ay)*dt;
  if(P.gx||P.gz){if(!(sp<.35&&!inp.gas)){P.vx+=P.gx*dt;P.vz+=P.gz*dt}} // ladeira (parado sem acelerar, o carro segura)
