@@ -131,6 +131,10 @@ function collide(dt){
    else hit(dx/d,dz/d,r-d);
    cx=P.x+Math.sin(P.h)*o;cz=P.z+Math.cos(P.h)*o;
   }
+  if(SC.on)for(const s of polis){ // prédio em qualquer ângulo: aresta mais próxima do carro
+   if(cx<s.x0-r||cx>s.x1+r||cz<s.z0-r||cz>s.z1+r)continue;let b=1e9,nx=0,nz=0,den=false;const p=s.p;
+   for(let i=0,j=p.length-1;i<p.length;j=i++){const ax=p[j][0],az=p[j][1],ex=p[i][0]-ax,ez=p[i][1]-az,t=Math.max(0,Math.min(1,((cx-ax)*ex+(cz-az)*ez)/(ex*ex+ez*ez||1))),dx=cx-ax-ex*t,dz=cz-az-ez*t,d=Math.hypot(dx,dz);if(d<b){b=d;nx=dx;nz=dz}if((p[i][1]>cz)!==(p[j][1]>cz)&&cx<(p[j][0]-p[i][0])*(cz-p[i][1])/(p[j][1]-p[i][1])+p[i][0])den=!den}
+   if(b<1e-4||(!den&&b>=r))continue;if(den)hit(-nx/b,-nz/b,b+r);else hit(nx/b,nz/b,r-b);cx=P.x+Math.sin(P.h)*o;cz=P.z+Math.cos(P.h)*o}
   for(const c of circles){const dx=cx-c[0],dz=cz-c[1],m=r+c[2];if(Math.abs(dx)>m||Math.abs(dz)>m)continue;const d=Math.hypot(dx,dz);if(d<m&&d>1e-4)hit(dx/d,dz/d,m-d)}
   for(const ai of[...G.ai,...Rede.carros()]){for(const q of[1.2,-1.2]){const dx=cx-(ai.x+Math.sin(ai.h)*q),dz=cz-(ai.z+Math.cos(ai.h)*q),d=Math.hypot(dx,dz),m=r+.9;if(d<m&&d>1e-4){hit(dx/d,dz/d,m-d);ai.v*=.97}}}
   for(const c of G.cones){if(c.hit)continue;if(Math.hypot(cx-c.x,cz-c.z)<r+.3){c.hit=true;c.vx=P.vx*1.1;c.vz=P.vz*1.1;c.vy=4;sfx.crash(5);P.vx*=.96;P.vz*=.96}}
@@ -357,6 +361,7 @@ function cycleCam(){camLivre.yaw=camLivre.pit=0;S.set.cam=(S.set.cam+1)%3;camPos
 const farolLuz=new THREE.SpotLight(cor(0xffe9c4),0,80,.5,.8,1);world.add(farolLuz,farolLuz.target);
 let camLad=0;
 function updateCamera(dt){
+ if(SC.on)SC.anda();
  const fx=Math.sin(P.h),fz=Math.cos(P.h),v=Math.abs(P.vf);
  inclina(car,P.x,P.z,P.h,P.y);
  const U=car.userData;

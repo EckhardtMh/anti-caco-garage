@@ -1,8 +1,8 @@
 // node servidor.js [porta] — serve o jogo e repassa o multiplayer. Sem dependências. Só entrega index.html, css/ e js/.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const PORTA=+process.argv[2]||+process.env.PORT||8420,TIPOS={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.glb':'model/gltf-binary'},salas=new Map();
+const PORTA=+process.argv[2]||+process.env.PORT||8420,TIPOS={'.json':'application/json','.jpg':'image/jpeg','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.glb':'model/gltf-binary'},salas=new Map();
 const srv=http.createServer((q,r)=>{let u='';try{u=decodeURIComponent(q.url.split('?')[0])}catch(e){}if(u==='/')u='/index.html';
- if(!/^\/(index\.html|css\/[\w.-]+\.css|js\/[\w.-]+\.js|modelos\/[\w.-]+\.glb)$/.test(u)){r.writeHead(404);return r.end()}
+ if(!/^\/(index\.html|css\/[\w.-]+\.css|js\/[\w.-]+\.js|mapa\/[\w.-]+\.(json|jpg)|modelos\/[\w.-]+\.glb)$/.test(u)){r.writeHead(404);return r.end()}
  fs.readFile(path.join(__dirname,u),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TIPOS[path.extname(u)],'Cache-Control':'no-cache'});r.end(d)})});
 const quadro=t=>{const b=Buffer.from(t),n=b.length;return Buffer.concat([n<126?Buffer.from([129,n]):Buffer.from([129,126,n>>8,n&255]),b])};
 srv.on('upgrade',(q,s)=>{const m=/^\/sala\/([a-z0-9-]{1,24})$/.exec(q.url),k=q.headers['sec-websocket-key'];if(!m||!k)return s.destroy();
