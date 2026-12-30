@@ -19,15 +19,19 @@ const FORMAS={
   det(k){const M=k.M;k.f([-.5,.555,.5,.7],M.grade,{off:.006,n:[12,3]});k.f([-.03,.59,.03,.65],M.cromo,{off:.014,th:1,um:1});k.f([.5,.55,.72,.71],k.mats.farol,{off:.012,th:1,n:[5,4]});k.f([.725,.55,.86,.71],M.ambar,{off:.01,th:1,n:[6,3]});
    k.parachoque(1,.33,.5,M.plast,{off:.06});k.parachoque(-1,.36,.53,M.plast,{off:.06});k.t([.42,.6,.83,.8],k.mats.lant,{off:.012,th:1,n:[8,3]});k.t([.42,.66,.52,.76],M.branca,{off:.016});k.t([.7,.72,.83,.8],M.ambar,{off:.016,n:[6,2]});k.t([-.19,.62,.19,.75],M.placa,{off:.012,um:1});
    k.l([-1.98,.565,1.95,.6],M.plast,{off:.012,th:1,n:[40,1]});k.lin([[.62,.86],[.6,.38],[.52,.23]]);k.lin([[-.5,.86],[-.5,.23]]);k.macaneta(-.36,.77);k.retrovisor(.52,.99,M.preto);k.escape(.42,.24);k.texto('CHEVETTE 1.6/S',.42,.7,.3)}},
- santana:{L:4.57,W:1.7,ee:2.55,fo:.86,R:.298,ra:.345,yb:.19,rs:.05,cr:.016,rcF:.11,rcR:.1,bowF:.075,bowR:.045,tum:.035,sil:.03,ym:.6,vinco:[.8,.007],plan:[[-2.285,.95],[-1.5,.99],[-.4,1],[.9,.99],[2.285,.945]],top:[[-2.285,.985],[-1.5,1],[-.6,.97],[.9,.94],[1.5,.9],[2.0,.85],[2.285,.8]],nose:[[.18,.08],[.28,.01],[.5,0],[.56,.03],[.8,.075]],tail:[[.2,.08],[.4,0],[.6,.02],[1,.06]],
-  cab:{a0:.98,a1:.3,c1:-.98,c0:-1.5,H:1.42,wb:.775,wr:.635,rF:.09,rR:.085,bf:.07,br:.035,ca:.02,cc:.012,sb:.018,rk:.022,re:.035,cw:.018},vid:{b:[-.17,-.93],fa:.05,fb:.05,ra:.13,rb:.13,h0:.07,h1:.93,pw:.06,inc:.02,tw:.8},ft:1,
-  det(k){const M=k.M;k.f([-.38,.6,.38,.725],M.grade,{off:.006,n:[12,3]});k.f([-.385,.725,.385,.737],M.plast,{off:.014,th:1,n:[12,1]});k.f([-.052,.61,.052,.714],M.cromo,{off:.014,k:1,n:[10,10],um:1});k.f([-.041,.621,.041,.703],M.preto,{off:.018,k:1,n:[10,10],um:1});
-   k.f([[.4,.6],[.68,.6],[.68,.735],[.39,.735]],k.mats.farol,{off:.01,th:1,n:[8,4]});k.f([[.685,.6],[.86,.605],[.84,.72],[.685,.735]],M.ambar,{off:.009,th:1,n:[9,3]});
-   k.parachoque(1,.24,.53,k.mats.pintura,{off:.04,nv:5});k.parachoque(1,.4,.445,M.plast,{off:.052});k.f([-.4,.27,.4,.36],M.grade,{off:.046,n:[10,2]});k.f([.5,.275,.68,.36],M.preto,{off:.046,k:.4});k.farol(.59,.317,.034,{m:M.preto,off:.05,dom:.01});
-   k.parachoque(-1,.25,.56,k.mats.pintura,{off:.045,nv:5});k.parachoque(-1,.43,.475,M.plast,{off:.056});k.t([[.4,.65],[.88,.65],[.86,.86],[.4,.86]],k.mats.lant,{off:.01,th:1,n:[12,4]});k.t([[.4,.74],[.86,.74],[.86,.785],[.4,.785]],M.branca,{off:.015,n:[12,1]});k.t([.66,.785,.9,.828],M.ambar,{off:.015,n:[8,1]});
-   k.t([-.39,.65,.39,.83],M.plast,{off:.004,n:[12,3]});k.t([-.2,.68,.2,.8],M.placa,{off:.012,um:1});k.l([-1.95,.535,1.9,.585],M.plast,{off:.014,th:1,n:[44,1]});
-   k.lin([[.86,.87],[.86,.4],[.76,.22]]);k.lin([[-.18,.9],[-.18,.22]]);k.lin([[-1.0,.93],[-.98,.74],[-.8,.56],[-.74,.22]]);k.macaneta(-.05,.82);k.macaneta(-.84,.84);k.retrovisor(.72,1.04,k.mats.pintura);k.escape(.5,.23);
-   k.texto('SANTANA',.62,.88,.24);k.texto('2.0 Mi',-.68,.88,.17)}},
+ santana:{L:4.57,W:1.7,ee:2.55,fo:.86,R:.298,ra:.345,yb:.19,rs:.05,cr:.012,rcF:.075,rcR:.07,bowF:.05,bowR:.03,tum:.035,sil:.03,ym:.6,vinco:[.74,.01],plan:[[-2.285,.96],[-1.5,.99],[-.4,1],[.9,.99],[2.285,.955]],top:[[-2.285,.965],[-1.5,.985],[-.6,.95],[.9,.925],[1.5,.875],[2.0,.81],[2.285,.76]],nose:[[.18,.09],[.28,.01],[.5,0],[.56,.03],[.76,.06]],tail:[[.2,.08],[.4,0],[.6,.02],[1,.05]],
+  cab:{a0:.95,a1:.36,c1:-.93,c0:-1.52,H:1.4,wb:.775,wr:.625,rF:.08,rR:.075,bf:.06,br:.03,ca:.02,cc:.012,sb:.018,rk:.022,re:.03,cw:.018},vid:{b:[-.25],fa:.05,fb:.05,ra:.13,rb:.13,h0:.07,h1:.93,pw:.06,inc:.02,tw:.8},ft:1,
+  // duas portas; proporções tiradas olhando o Santana de Ale Arts 3D (só referência visual)
+  det(k){const M=k.M;k.f([-.385,.575,.385,.735],M.preto,{off:.004,n:[12,3]});for(let i=0;i<6;i++)k.f([-.385,.586+i*.025,.385,.594+i*.025],M.plast,{off:.014,th:1,n:[12,1]});k.f([-.06,.625,.06,.735],M.cromo,{off:.02,k:1,n:[10,10],um:1});k.f([-.048,.636,.048,.724],M.preto,{off:.024,k:1,n:[10,10],um:1});
+   for(const [p,q,r,t]of[[-.034,.717,-.012,.66],[.034,.717,.012,.66],[-.012,.66,0,.69],[.012,.66,0,.69]])k.f([[p-.005,q],[p+.005,q],[r+.005,t],[r-.005,t]],M.cromo,{off:.028,um:1,n:[1,1]});
+   k.f([.395,.57,.775,.735],k.mats.farol,{off:.01,th:1,n:[8,4]});k.f([.78,.572,.85,.73],M.ambar,{off:.009,th:1,n:[6,3]});
+   k.parachoque(1,.24,.545,k.mats.pintura,{off:.05,nv:5});k.parachoque(1,.468,.482,M.preto,{off:.056});k.f([.42,.37,.62,.445],M.preto,{off:.056,n:[4,2]});k.f([.44,.38,.6,.435],k.mats.farol,{off:.06,n:[4,2]});k.f([-.2,.36,.2,.46],M.placa,{off:.062,um:1});k.f([-.62,.255,.62,.325],M.grade,{off:.056,n:[14,2]});
+   k.parachoque(-1,.25,.57,k.mats.pintura,{off:.055,nv:5});k.parachoque(-1,.485,.5,M.preto,{off:.061});
+   k.t([.625,.645,.88,.84],k.mats.lant,{off:.012,th:1,n:[8,4]});k.t([.625,.775,.88,.84],M.ambar,{off:.017,n:[8,1]});k.t([.335,.645,.615,.84],k.mats.lant,{off:.01,th:1,n:[5,4]});k.t([.335,.645,.615,.7],M.branca,{off:.015,n:[5,1]});
+   k.t([-.325,.65,.325,.835],M.plast,{off:.004,n:[10,3]});k.t([-.2,.69,.2,.8],M.placa,{off:.012,um:1});k.t([-.035,.87,.035,.93],M.cromo,{off:.01,k:1,n:[10,10],um:1});
+   k.l([-.86,.33,1.02,.4],M.plast,{off:.012,th:1,n:[24,1]});
+   k.lin([[1.0,.86],[1.01,.6],[.98,.24]]);k.lin([[-.25,.9],[-.25,.24]]);k.lin([[.98,.24],[-.25,.24]]);k.macaneta(-.06,.8);k.retrovisor(.8,1.02,k.mats.pintura);k.escape(.5,.23);
+   k.texto('SANTANA',.62,.9,.24);k.texto('2.0 Mi',-.68,.9,.17)}},
  uno:{L:3.64,W:1.55,ee:2.36,fo:.72,R:.28,rs:.06,rcF:.12,rcR:.08,bowF:.08,bowR:.04,tum:.04,top:[[-1.82,.93],[-.6,.91],[.75,.88],[1.3,.82],[1.82,.72]],nose:[[.18,.07],[.4,0],[.52,.03],[.74,.12]],tail:[[.2,.06],[.45,0],[.93,.06]],
   cab:{a0:.95,a1:.3,c1:-1.5,c0:-1.74,H:1.43,wb:.7,wr:.57,rF:.09,rR:.08,bf:.06,br:.03,rk:.02},vid:{b:[-.5],ra:.2,rb:.16,h1:.92,pt:[.08,.9],tw:.7},
   det(k){const M=k.M;k.f([-.36,.55,.36,.68],M.grade,{off:.005,n:[10,3]});for(let i=0;i<5;i++)k.f([[-.09+i*.035,.59],[-.07+i*.035,.59],[-.055+i*.035,.65],[-.075+i*.035,.65]],M.cromo,{off:.014,um:1,n:[1,1]});k.f([.38,.54,.66,.69],k.mats.farol,{off:.012,th:1,n:[6,4]});k.f([.665,.54,.78,.685],M.ambar,{off:.01,th:1,n:[6,3]});
@@ -171,7 +175,7 @@ function makeCar(id,cfg,withDecal=true,qual=true){
 }
 FORMAS.a3={...FORMAS.gol,L:4.15,W:1.74,ee:2.55,R:.31};FORMAS.kadett={...FORMAS.gol,L:4,W:1.68,ee:2.52,R:.29};FORMAS.saveiro={...FORMAS.gol,L:4.3,W:1.66,ee:2.67,R:.29};
 // Royale: perua da mesma base do Santana (teto até a traseira)
-FORMAS.royale={...FORMAS.santana,L:4.6,ft:0,cab:{...FORMAS.santana.cab,c1:-1.86,c0:-2.2,H:1.44},vid:{...FORMAS.santana.vid,b:[-.17,-.95]},det(k){const t=k.texto;k.texto=(a,...r)=>t(/santana/i.test(a)?'ROYALE':/^(mi|2\.0|2000)/i.test(a)?'GHIA':a,...r);FORMAS.santana.det.call(this,k)}};
+FORMAS.royale={...FORMAS.santana,L:4.6,ft:0,cab:{...FORMAS.santana.cab,c1:-1.86,c0:-2.2,H:1.44},vid:{...FORMAS.santana.vid,b:[-.25,-1.05]},det(k){const t=k.texto;k.texto=(a,...r)=>t(/santana/i.test(a)?'ROYALE':/^(mi|2\.0|2000)/i.test(a)?'GHIA':a,...r);FORMAS.santana.det.call(this,k)}};
 Object.assign(RODA_ORIG,{a3:'cinco',kadett:'cinco',saveiro:'orbital',royale:'multi'});if(!RIMS.some(r=>r[0]==='orbital'))RODA_ORIG.saveiro=RODA_ORIG.gol;
 FORMAS.e30={...FORMAS.m3,L:4.36,W:1.74,ee:2.59,fo:.77,R:.312};RODA_ORIG.e30='multi';
 CARS.forEach(c=>{const f=FORMAS[c.id];c.L=f.L;c.W=f.W});
