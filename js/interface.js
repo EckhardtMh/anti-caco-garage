@@ -2,7 +2,7 @@
 /* ========== INTERFACE ========== */
 function screen(id){
  document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('show',e.id===id));
- $('wallet').style.display=['menu','shop','garage','modes','online'].includes(id)?'flex':'none';
+ $('wallet').style.display=['menu','shop','garage','modes'].includes(id)?'flex':'none';
 }
 let UI='menu',shopSel=S.sel,shopF='all',garTab='carros',draft=null;
 function go(id){
@@ -154,6 +154,8 @@ function renderSettings(){
  sel('Gráficos','q',[['low','Leves'],['med','Médios'],['high','Altos']],()=>{resize();if(G.state!=='menu')setTime(S.set.time)});
  sel('Dificuldade dos rivais','diff',[['facil','Fácil'],['normal','Normal'],['dificil','Difícil']]);
  sel('Botões na tela','touch',[['auto','Automático'],['on','Sempre'],['off','Nunca']],()=>{if(G.state!=='menu')$('touch').style.display=useTouch()?'block':'none'});
+ const cx=el('textarea');cx.readOnly=true;cx.rows=9;cx.setAttribute('aria-label','Diagnóstico');cx.style.cssText='display:none;width:100%;margin-top:8px;background:#0d1119;color:inherit;border:1px solid #2a3344;border-radius:8px;padding:8px;font:12px/1.4 monospace;user-select:text';
+ const bd=el('button','','📋 Copiar diagnóstico',()=>Diag.copia(cx));bd.id='bDiag';bd.style.marginTop='14px';b.append(bd,cx,el('div','lbl','Mostra desempenho, placa de vídeo, navegador e erros. Só sai daqui se você colar em algum lugar.'));
  if(G.state==='menu'){
   let armed=false;const del=el('button','','Apagar progresso',()=>{if(!armed){armed=true;del.textContent='Confirmar: apagar tudo?';return}const set=S.set;S=fresh();S.set=set;save();showKey='';go('menu');toast('Progresso apagado')});
   del.style.marginTop='14px';b.append(del);

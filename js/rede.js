@@ -64,7 +64,7 @@ const Rede=(()=>{
  function fimCorrida(){corrida=null;SC.corrida=false;if(G.path){G.extra.forEach(o=>{world.remove(o);disposeTree(o)});G.extra=[];G.path=null}lista()}
  /* ---- textos ---- */
  function diz(n,t){const e=document.createElement('div'),b=document.createElement('b');b.textContent=n?n+': ':'';e.append(b,t);$('falas').append(e);while($('falas').children.length>5)$('falas').firstChild.remove();setTimeout(()=>e.remove(),9000)}
- function lista(){const l=$('lista');l.style.display=on?'block':'none';if(!on)return;l.innerHTML='';l.append(el('b','',''));l.firstChild.textContent='Sala '+slug(S.set.sala)+' · '+(outros.size+1);
+ function lista(){const l=$('lista');l.style.display=on?'block':'none';$('bHorn').style.display=on&&useTouch()?'block':'none';if(!on)return;l.innerHTML='';l.append(el('b','',''));l.firstChild.textContent='Sala '+slug(S.set.sala)+' · '+(outros.size+1);
   for(const n of[S.set.nome+' (você)',...[...outros.values()].map(o=>o.nome)]){const d=document.createElement('div');d.textContent=n;l.append(d)}
   if(corrida)l.append(el('button','','Sair da corrida',e=>{fimCorrida();e.target.blur&&e.target.blur()}));
   else for(const [p,n] of[['race1','🏁 Corrida no Centro'],['race2','🏁 Anel Viário']])l.append(el('button','',n,()=>{const i=meuId.slice(0,8)+Date.now().toString(36);feita.add(i);larga(i,p,true)}));
@@ -75,7 +75,7 @@ const Rede=(()=>{
   tela(){const b=$('onBody');b.innerHTML='';const campo=(n,k,max)=>{b.append(el('div','lbl',n));const i=el('input');i.type='text';i.id='on_'+k;i.maxLength=max;i.value=S.set[k];i.setAttribute('aria-label',n);i.oninput=()=>{S.set[k]=i.value;save()};b.append(i)};
    campo('Seu apelido','nome',18);campo('Nome da sala (quem usar o mesmo nome cai junto)','sala',24);
    const a=el('button','pri','Entrar na sala',async()=>{a.disabled=true;a.textContent='Conectando...';const ok=await api.entra();a.disabled=false;a.textContent='Entrar na sala';if(!ok)av.textContent=window.claude?'Não consegui conectar a sala. Aqui no Claude é preciso estar logado e ter sido convidado para esta página.':location.protocol==='file:'?'Sem conexão com o servidor de mensagens. Confira a internet.':'Não consegui conectar. Tente de novo em instantes.'});a.style.cssText='width:100%;margin-top:14px;font-size:18px';b.append(a);
-   const av=el('div','lbl','Os outros veem seu apelido, seu carro e sua posição na cidade. Lá dentro: T conversa, H buzina, e qualquer um pode chamar corrida.');b.append(av)},
+   const av=el('div','lbl','Os outros veem seu apelido, seu carro e sua posição na cidade. Lá dentro, na lista da sala, qualquer um pode conversar (T) e chamar corrida. Buzina: H ou 📯.');b.append(av)},
   async entra(){const sala=slug(S.set.sala);on=true;entrada=Date.now();msg=null;corrida=null;seq=0;
    try{tr=await tClaude(sala)||(window.claude&&claude.use?null:await tWs(sala)||await tMqtt(sala))}catch(e){tr=null}
    if(!tr){on=false;limpa();return false}
@@ -126,3 +126,5 @@ addEventListener('pagehide',()=>Rede.sai());
   setInterval(()=>{estou();mostra()},15000);addEventListener('pagehide',()=>{if(c.connected)c.publish(base+id,'0')})};
  setTimeout(()=>Rede.mqttLib().then(ok=>ok&&liga()),1500);
 })();
+
+$('lista').addEventListener('click',()=>$('lista').classList.toggle('aberta')); // no celular abre e fecha os botões da sala

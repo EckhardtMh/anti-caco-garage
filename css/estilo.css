@@ -115,3 +115,17 @@ input[type=text]{width:100%;font:inherit;font-size:16px;background:#1a2130;color
 #online_n{font-size:15px;font-weight:600;min-height:20px;margin-bottom:6px}
 #rua_nome{position:absolute;left:12px;top:166px;width:150px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
 #mapao{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(6,9,14,.82);padding:8px}#mapao canvas{width:min(96vw,calc(100vh - 74px));height:min(96vw,calc(100vh - 74px));border-radius:12px;border:2px solid var(--line);cursor:crosshair}#mapao_b{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#mapao_b button{padding:8px 12px;font-size:14px;width:auto;margin:0}
+
+/* celular: buzina ao lado dos outros botões; deitado, painel menor e mapa ao lado dos lugares */
+
+#bHorn{display:none}
+/* celular: lista da sala fechada; tocar nela abre os botões (senão cobre o freio de mão) */
+@media (pointer:coarse){#lista{pointer-events:auto;cursor:pointer}#lista:not(.aberta) button{display:none!important}#lista b::after{content:" ▾"}#lista.aberta b::after{content:" ▴"}}
+@media (max-height:500px) and (orientation:landscape){
+ #dash.digital{width:min(140px,20vw)}
+ #mapao{flex-direction:row!important}
+ #mapao_b{flex-direction:column;flex-wrap:nowrap!important;max-height:96vh;overflow-y:auto}
+ #mapao canvas{width:min(94vh,60vw)!important;height:min(94vh,60vw)!important}
+}
+/* com pausa, configurações ou resultado abertos, o painel e os botões de dirigir somem (cobriam o "Voltar") */
+body:has(.screen.show) #hud,body:has(.screen.show) #nomes{visibility:hidden}

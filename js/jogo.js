@@ -25,7 +25,7 @@ for(const [id,k] of[['tL','left'],['tR','right'],['tG','up'],['tB','down'],['tH'
  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 $('tU').onpointerdown=()=>shift(1);$('tD').onpointerdown=()=>shift(-1);
-$('bCam').onclick=e=>{cycleCam();e.currentTarget.blur()};$('bReset').onclick=e=>{resetCar();e.currentTarget.blur()};$('bPause').onclick=e=>{pause();e.currentTarget.blur()};
+$('bCam').onclick=e=>{cycleCam();e.currentTarget.blur()};$('bReset').onclick=e=>{resetCar();e.currentTarget.blur()};$('bHorn').onclick=e=>{buzina();e.currentTarget.blur()};$('bPause').onclick=e=>{pause();e.currentTarget.blur()};
 const useTouch=()=>S.set.touch==='on'||(S.set.touch==='auto'&&matchMedia('(pointer:coarse)').matches);
 /* ========== CONDUÇÃO: liga comandos, câmbio, turbo e som à física de fisica.js ========== */
 const P={x:0,z:0,h:0,vx:0,vz:0,steer:0,gear:1,rpm:900,cut:0,vf:0};
