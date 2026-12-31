@@ -160,6 +160,7 @@ const MODES=[
  ['free','🛣 Direção livre','Explore a cidade. Ganhe dinheiro por distância e derrapagens.'],
  ['race1','🏁 Corrida no Centro','2 voltas por ruas e avenidas contra 3 rivais.'],
  ['race2','🏁 Corrida no Anel Viário','1 volta rápida de 4 km contra 3 rivais.'],
+ ['ponto','🏁 Corrida até um ponto','Marque o destino no mapa: caminho livre contra 3 rivais.'],
  ['radar','📸 Desafio do radar','Passe no radar o mais rápido possível.'],
  ['drag','⚡ Arrancada 400 m','Menor tempo na reta, largada parada.'],
  ['accel','⏱ Teste 0–100 km/h','Aceleração do veículo.'],
@@ -188,7 +189,7 @@ function buildPath(route){ // caminho com curvas suavizadas, iniciado no ponto d
 }
 const norm=(x,z)=>{const l=Math.hypot(x,z)||1;return[x/l,z/l]};
 function pathAt(path,d){
- d=((d%path.len)+path.len)%path.len;let lo=0,hi=path.p.length;
+ d=path.aberto?Math.max(0,Math.min(path.len-.01,d)):((d%path.len)+path.len)%path.len;let lo=0,hi=path.aberto?path.p.length-1:path.p.length;
  while(hi-lo>1){const m=(lo+hi)>>1;if(path.s[m]<=d)lo=m;else hi=m}
  const a=path.p[lo],b=path.p[(lo+1)%path.p.length],t=(d-path.s[lo])/((path.s[lo+1]-path.s[lo])||1),u=norm(b[0]-a[0],b[1]-a[1]);
  return{x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,ux:u[0],uz:u[1],h:Math.atan2(u[0],u[1])};
@@ -206,27 +207,24 @@ function clearRun(){G.extra.forEach(o=>{world.remove(o);disposeTree(o)});G.extra
 const HEADING_E=Math.PI/2;
 function place(x,z,h){P.x=x;P.z=z;P.h=h;P.y=alt(x,z);P.vy=0;P.ar=false;P.svy=undefined;P.vx=P.vz=P.vf=0;P.steer=0;P.gear=1;P.rpm=900;P.cut=0;P.boost=0;zeraDinamica(P);P.maxK=0;P.beta=0;P.vl=0;P.two=false;wasLoad=false;sfx.turbo(0);P.pau=false;P.lim=false;P.limT=0;P.odo=0;P.spin=0;P.flame=0;P.arm=0;P.turn=0;P.giros=0;lastWheel=[null,null,null,null]}
 function start(mode,testId){
+ if(mode==='ponto'&&!G.dest){start('free',testId);return Mapa.abre(true)} // sem destino: abre o mapa para marcar
  sfx.stopPreview();clearRun();clearFx();G.mode=mode;G.testId=testId||null;
  const id=testId||S.sel,cfg=S.cars[id]||defCfg(id);spec=carro(id,cfg);phys=physicsFor(CAR[id],cfg);phys.cfg=cfg;P.mot=null;P.bate=0;P.emb=false;G.base=physicsFor(CAR[id],cfg,true);
  if(car){world.remove(car);disposeTree(car)}car=makeCar(id,cfg);world.add(car);
  if(!mode.startsWith('online'))Rede.sai();
- G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.penalty=0;G.n=0;
+ G.t=0;G.hits=0;G.shake=0;G.countdown=0;G.done=false;G.dist=0;G.drift=0;G.pend=0;G.best=0;G.phase=0;G.cheg=0;G.penalty=0;G.n=0;
  for(const k in K)K[k]=false;for(const k in T)T[k]=false;
- SC.corrida=mode.startsWith('race');SC.usa(mode==='free'||mode==='online'||SC.corrida);
+ SC.corrida=mode.startsWith('race')||mode==='ponto';SC.usa(mode==='free'||mode==='online'||SC.corrida);
  if(mode==='free')place(26,-646.5,-Math.PI/2); // largada no posto
  else if(mode==='online'){const V=[[23,-646.5],[30,-646.5],[23,-654.8],[30,-654.8],[23,-639],[30,-639],[16.8,-650],[16.8,-641]],livre=i=>!Rede.carros().some(o=>Math.hypot(o.x-V[i][0],o.z-V[i][1])<5),vaga=()=>{const l=V.map((_,i)=>i).filter(livre),i=l.length?l[Math.floor(Math.random()*l.length)]:0;place(V[i][0],V[i][1],-Math.PI/2);return i};let i=vaga(),n=0;
   // quem entra junto ainda não se vê: nos primeiros segundos, se dois caíram na mesma vaga, o de número maior troca
   G.semBater=performance.now()+3500;const iv=setInterval(()=>{if(++n>7||G.mode!=='online'||Math.abs(P.vf)>1.5)return clearInterval(iv);if(Rede.vaga()>0&&!livre(i))i=vaga()},500)}
+ else if(mode==='ponto'){Destino.monta(G.dest,2);rivais(id,48);G.countdown=3.2}
  else if(mode.startsWith('race')){
   const R=ROUTES[mode],path=G.path=buildPath(R);G.laps=R.laps;G.total=path.len*R.laps;
   const a=pathAt(path,0);
   place(a.x+a.uz*2.4,a.z-a.ux*2.4,a.h);
-  const idx=CARS.findIndex(c=>c.id===id),k={facil:.85,normal:.97,dificil:1.07}[S.set.diff];
-  [[-2.4,0],[2.4,9],[-2.4,9]].forEach(([off,fw],i)=>{
-   const rid=CARS[Math.max(0,Math.min(CARS.length-1,idx+[1,0,-1][i]))].id,rc=defCfg(rid);rc.color=PAINTS[(idx+i*4+3)%PAINTS.length];rc.stick=['numero','faixas','xadrez'][i];
-   const m=addExtra(makeCar(rid,rc,true,false));
-   const ai={m,d:fw,off,v:0,x:0,z:0,h:0,k:k*[1.02,.98,.95][i],finish:0};G.ai.push(ai);aiPose(ai);
-  });
+  rivais(id,0);
   G.pd=0;G.pi=0;
   G.next=gate(0,0,0,0xffc21a,13);G.cp=makeCheckpoints(path);G.ci=0;G.lap=0;moveGate();
   const s=pathAt(path,4.5);gate(s.x,s.z,s.h,0xffffff,14);
@@ -246,22 +244,30 @@ function start(mode,testId){
  $('touch').style.display=useTouch()?'block':'none';
  $('tU').style.display=$('tD').style.display=S.set.gear==='manual'?'':'none';
 }
+function rivais(id,d0){ // três rivais no grid, em G.rota (corrida até um ponto) ou G.path
+ const idx=CARS.findIndex(c=>c.id===id),k={facil:.85,normal:.97,dificil:1.07}[S.set.diff];
+ [[-2.4,0],[2.4,9],[-2.4,9]].forEach(([off,fw],i)=>{
+  const rid=CARS[Math.max(0,Math.min(CARS.length-1,idx+[1,0,-1][i]))].id,rc=defCfg(rid);rc.color=PAINTS[(idx+i*4+3)%PAINTS.length];rc.stick=['numero','faixas','xadrez'][i];
+  const m=addExtra(makeCar(rid,rc,true,false));
+  const ai={m,d:d0+fw,off,v:0,x:0,z:0,h:0,k:k*[1.02,.98,.95][i],finish:0,p:G.path};G.ai.push(ai);aiPose(ai);
+ });
+}
 function makeCheckpoints(path){const out=[],n=Math.round(path.len/120);for(let i=1;i<=n;i++)out.push(path.len*i/n);return out}
 function moveGate(){const a=pathAt(G.path,G.cp[G.ci]);G.next.position.set(a.x,alt(a.x,a.z),a.z);G.next.rotation.y=a.h}
 function aiPose(ai){
- const a=pathAt(G.path,ai.d);ai.x=a.x+a.uz*ai.off;ai.z=a.z-a.ux*ai.off;ai.h=a.h;
+ const a=pathAt(ai.p,ai.d);ai.x=a.x+a.uz*ai.off;ai.z=a.z-a.ux*ai.off;ai.h=a.h;
  inclina(ai.m,ai.x,ai.z,a.h);
 }
 function aiStep(ai,dt,s){
  // velocidade alvo conforme a curva à frente, baseada no desempenho do carro do jogador
- const phys=G.base,vmax=Math.min(phys.vmax,G.mode==='race1'?52:phys.vmax)*ai.k;
- let target=vmax;const h0=pathAt(G.path,ai.d).h;
- for(let look=8;look<=110;look+=10){let dh=Math.abs(pathAt(G.path,ai.d+look).h-h0);if(dh>Math.PI)dh=6.283-dh;if(dh>.35)target=Math.min(target,Math.sqrt((15*ai.k)**2+2*phys.brake*.7*look))}
+ const phys=G.base,vmax=Math.min(phys.vmax,G.mode==='race1'||G.mode==='ponto'?52:phys.vmax)*ai.k;
+ let target=vmax;const h0=pathAt(ai.p,ai.d).h;
+ for(let look=8;look<=110;look+=10){let dh=Math.abs(pathAt(ai.p,ai.d+look).h-h0);if(dh>Math.PI)dh=6.283-dh;if(dh>.35)target=Math.min(target,Math.sqrt((15*ai.k)**2+2*phys.brake*.7*look))}
  const acc=Math.min(phys.grip*.7,phys.W/phys.m/Math.max(ai.v,8))*ai.k*Math.max(.05,1-(ai.v/phys.vmax)**2);
  ai.v+=ai.v<target?acc*dt:-Math.min(ai.v-target,phys.brake*dt);
  ai.d+=ai.v*dt;aiPose(ai);
  ai.m.userData.wheels.forEach(w=>w.spin.rotation.x+=ai.v*dt/.32);
- if(!ai.finish&&ai.d>=G.total)ai.finish=G.t;
+ if(!ai.finish&&ai.d>=(ai.p.aberto?ai.p.len-10:G.total)){ai.finish=G.t;if(ai.p.aberto){ai.m.visible=false;G.ai.splice(G.ai.indexOf(ai),1);G.cheg++}}
 }
 const fmt=t=>t.toFixed(2).replace('.',',')+' s';
 function record(key,val,lower){const b=S.best[key];if(b===undefined||(lower?val<b:val>b)){S.best[key]=val;save();return true}return false}
@@ -292,6 +298,11 @@ function update(dt){
   G.pend+=moved*.35;
   if(G.pend>=250){earn(Math.round(G.pend));G.pend=0;sfx.coin();toast('Recompensa de direção recebida')}
   info.innerHTML=`Rodados <b>${(G.dist/1000).toFixed(2).replace('.',',')} km</b><br>Derrapagem ${Math.round(G.drift)} m`;
+ }else if(m==='ponto'){
+  if(running){G.t+=dt;for(const ai of[...G.ai])aiStep(ai,dt)}
+  const chegou=Destino.passo(dt),pos=1+G.cheg+G.ai.filter(o=>o.p.len-o.d<Destino.falta).length;
+  info.innerHTML=`<b>${pos}º</b> de 4 · ${fmt(G.t)}<br>Faltam ${Destino.dist(Destino.falta)} · ${Destino.seta()}`;
+  if(chegou){const p=1+G.cheg;finish(p===1?'Vitória! 🏆':p+'º lugar',[['Chegada',Destino.nome(G.dest[2],G.dest[3])],['Tempo',fmt(G.t)],['Distância',Destino.dist(G.rota.len)],['Carro',spec.m]],Math.round(Destino.premio(G.rota.len,p)*tierMul()*{facil:.7,normal:1,dificil:1.4}[S.set.diff]))}
  }else if(m.startsWith('race')){
   if(running)G.t+=dt;
   if(running)for(const ai of G.ai)aiStep(ai,dt);
@@ -345,7 +356,7 @@ function update(dt){
 }
 function resetCar(){
  if(G.state!=='play')return;
- if(G.path){const a=pathAt(G.path,G.ci?G.cp[G.ci-1]:(G.lap?G.path.len:0));place(a.x,a.z,a.h)}
+ if(G.path&&!G.path.aberto){const a=pathAt(G.path,G.ci?G.cp[G.ci-1]:(G.lap?G.path.len:0));place(a.x,a.z,a.h)}
  else if(SC.on){const a=SC.perto(P.x,P.z,P.h);place(a[0],a[1],a[2])}
  else if(G.mode==='free'||G.mode==='online'){const near=v=>ALL.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);const nx=near(P.x),nz=near(P.z);
   if(Math.abs(P.x-nx)<Math.abs(P.z-nz))place(nx+4,P.z,Math.cos(P.h)>0?0:Math.PI);else place(P.x,nz+4,Math.sin(P.h)>0?HEADING_E:-HEADING_E)}

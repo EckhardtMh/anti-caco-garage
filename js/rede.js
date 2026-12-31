@@ -52,22 +52,28 @@ const Rede=(()=>{
  function manda(){ // estado absoluto: perder um pacote não acumula erro
   const q=(v,k=100)=>Math.round(v*k)/k;
   const d={e:[q(P.x),q(P.z),q(P.h,1000),q(P.vx),q(P.vz),q(P.steer),(P.brk?1:0)|(P.two?2:0)|(S.set.time!=='dia'?4:0)|(P.flame>0?8:0),q(P.r||0),q(P.skid||0),++seq],c:meuCarro(),m:msg?[msg[0],msg[1],Math.round((Date.now()-msg[2])/1000)]:null,
-   r:corrida?{c:corrida.minha&&Date.now()-corrida.t0<5000?{i:corrida.id,p:corrida.pista}:null,d:Math.round(corrida.prog||0),t:corrida.fim?q(corrida.fim):0}:null};
+   r:corrida?{c:corrida.minha&&Date.now()-corrida.t0<5000?{i:corrida.id,p:corrida.pista,d:corrida.d||undefined}:null,d:Math.round(corrida.prog||0),t:corrida.fim?q(corrida.fim):0}:null};
   tr.envia(d);
  }
  /* ---- corrida combinada ---- */
- function convida(c,o){const i=txt(c.i,24);if(!i||feita.has(i)||!ROUTES[c.p]||corrida)return;feita.add(i);toast(o.nome+' chamou uma corrida!');larga(i,c.p,false)}
- function larga(id,pista,minha){
-  SC.corrida=true;corrida={id,pista,minha,t0:Date.now(),prog:0,fim:0,rel:0};const R=ROUTES[pista],path=G.path=buildPath(R),k=api.vaga(),a=pathAt(path,-Math.floor(k/2)*8);
+ function convida(c,o){const i=txt(c.i,24);if(!i||feita.has(i)||corrida)return;let d=null;if(c.p==='ponto'){if(!Array.isArray(c.d)||c.d.length!==4||!c.d.every(v=>typeof v==='number'&&Math.abs(v)<9000))return;d=c.d}else if(!Object.prototype.hasOwnProperty.call(ROUTES,c.p))return;feita.add(i);toast(o.nome+(d?' chamou uma corrida até '+Destino.nome(d[2],d[3])+'!':' chamou uma corrida!'));larga(i,c.p,false,d)}
+ function larga(id,pista,minha,d){
+  SC.corrida=true;corrida={id,pista,minha,d,t0:Date.now(),prog:0,fim:0,rel:0,cheg:new Set(),velho:new Set([...outros.values()].filter(o=>o.fim).map(o=>o.id))};Mapa.fecha();
+  if(d){if(!Destino.monta(d,api.vaga())){fimCorrida();return toast('Não achei caminho para essa corrida.')}G.countdown=5;G.lastBeep=9;G.t=0;camPos=null;return lista()}
+  const R=ROUTES[pista],path=G.path=buildPath(R),k=api.vaga(),a=pathAt(path,-Math.floor(k/2)*8);
   place(a.x+a.uz*(k%2?-2.4:2.4),a.z-a.ux*(k%2?-2.4:2.4),a.h);clearFx();G.laps=R.laps;G.total=path.len*R.laps;G.cp=makeCheckpoints(path);G.ci=0;G.lap=0;G.next=gate(0,0,0,0xffc21a,13);moveGate();G.countdown=5;G.lastBeep=9;G.t=0;camPos=null;lista();
  }
+ // quem já chegou fica anotado: a corrida dele termina 6 s depois e ele some da conta
+ const lugar=c=>1+c.cheg.size+[...outros.values()].filter(o=>!c.cheg.has(o.id)&&o.prog>c.prog).length;
+ function chega(c,pr){c.fim=G.t;c.prog=G.total;earn(pr);sfx.coin();$('big').textContent=c.pos+'º lugar!';setTimeout(()=>{$('big').textContent='';if(corrida===c)fimCorrida()},6000)}
  function fimCorrida(){corrida=null;SC.corrida=false;if(G.path){G.extra.forEach(o=>{world.remove(o);disposeTree(o)});G.extra=[];G.path=null}lista()}
  /* ---- textos ---- */
  function diz(n,t){const e=document.createElement('div'),b=document.createElement('b');b.textContent=n?n+': ':'';e.append(b,t);$('falas').append(e);while($('falas').children.length>5)$('falas').firstChild.remove();setTimeout(()=>e.remove(),9000)}
  function lista(){const l=$('lista');l.style.display=on?'block':'none';$('bHorn').style.display=on&&useTouch()?'block':'none';if(!on)return;l.innerHTML='';l.append(el('b','',''));l.firstChild.textContent='Sala '+slug(S.set.sala)+' · '+(outros.size+1);
   for(const n of[S.set.nome+' (você)',...[...outros.values()].map(o=>o.nome)]){const d=document.createElement('div');d.textContent=n;l.append(d)}
   if(corrida)l.append(el('button','','Sair da corrida',e=>{fimCorrida();e.target.blur&&e.target.blur()}));
-  else for(const [p,n] of[['race1','🏁 Corrida no Centro'],['race2','🏁 Anel Viário']])l.append(el('button','',n,()=>{const i=meuId.slice(0,8)+Date.now().toString(36);feita.add(i);larga(i,p,true)}));
+  else l.append(el('button','','🏁 Corrida até um ponto',()=>Mapa.abre(true)));
+  if(!corrida)for(const [p,n] of[['race1','🏁 Corrida no Centro'],['race2','🏁 Anel Viário']])l.append(el('button','',n,()=>{const i=meuId.slice(0,8)+Date.now().toString(36);feita.add(i);larga(i,p,true)}));
   l.append(el('button','','💬 Conversar',()=>abreChat()))}
  const api={
   get on(){return on},mqttLib,carros:()=>on?[...outros.values()].filter(o=>o.m):[],
@@ -76,6 +82,7 @@ const Rede=(()=>{
    campo('Seu apelido','nome',18);campo('Nome da sala (quem usar o mesmo nome cai junto)','sala',24);
    const a=el('button','pri','Entrar na sala',async()=>{a.disabled=true;a.textContent='Conectando...';const ok=await api.entra();a.disabled=false;a.textContent='Entrar na sala';if(!ok)av.textContent=window.claude?'Não consegui conectar a sala. Aqui no Claude é preciso estar logado e ter sido convidado para esta página.':location.protocol==='file:'?'Sem conexão com o servidor de mensagens. Confira a internet.':'Não consegui conectar. Tente de novo em instantes.'});a.style.cssText='width:100%;margin-top:14px;font-size:18px';b.append(a);
    const av=el('div','lbl','Os outros veem seu apelido, seu carro e sua posição na cidade. Lá dentro, na lista da sala, qualquer um pode conversar (T) e chamar corrida. Buzina: H ou 📯.');b.append(av)},
+  corre(d){if(!on||corrida)return;const i=meuId.slice(0,8)+Date.now().toString(36);feita.add(i);larga(i,'ponto',true,d)},
   async entra(){const sala=slug(S.set.sala);on=true;entrada=Date.now();msg=null;corrida=null;seq=0;
    try{tr=await tClaude(sala)||(window.claude&&claude.use?null:await tWs(sala)||await tMqtt(sala))}catch(e){tr=null}
    if(!tr){on=false;limpa();return false}
@@ -84,12 +91,14 @@ const Rede=(()=>{
   fala(t){t=txt(t,80);if(!t||!on)return;msg=[(msg?msg[0]:0)+1,t,Date.now()];diz(S.set.nome,t)},
   jogo(dt,info){
    if(!corrida){info.innerHTML='';G.pend+=Math.abs(P.vf)*dt*.35;if(G.pend>=250){earn(Math.round(G.pend));G.pend=0}return}
-   if(G.countdown>0)return;const c=corrida;if(!c.fim)G.t+=dt;
-   if(!c.fim){const a=pathAt(G.path,G.cp[G.ci]);if(Math.hypot(P.x-a.x,P.z-a.z)<18){G.ci++;sfx.beep(true);if(G.ci>=G.cp.length){G.ci=0;G.lap++}if(G.lap<G.laps)moveGate()}
+   const c=corrida;for(const o of outros.values())if(o.fim){if(!c.velho.has(o.id))c.cheg.add(o.id)}else c.velho.delete(o.id);
+   if(G.countdown>0){if(c.d)Destino.passo(0);return}if(!c.fim)G.t+=dt;
+   if(!c.fim&&c.d){const ch=Destino.passo(dt);c.prog=Destino.prog();c.pos=lugar(c);if(ch)chega(c,Destino.premio(G.rota.len,c.pos=1+c.cheg.size))}
+   else if(!c.fim){const a=pathAt(G.path,G.cp[G.ci]);if(Math.hypot(P.x-a.x,P.z-a.z)<18){G.ci++;sfx.beep(true);if(G.ci>=G.cp.length){G.ci=0;G.lap++}if(G.lap<G.laps)moveGate()}
     const cur=pathAt(G.path,G.cp[G.ci]),seg=G.cp[G.ci]-(G.ci?G.cp[G.ci-1]:0);c.prog=Math.max(0,G.lap*G.path.len+G.cp[G.ci]-Math.min(seg,Math.hypot(P.x-cur.x,P.z-cur.z)));
-    c.pos=1+[...outros.values()].filter(o=>o.fim?1:o.prog>c.prog).length;
-    if(G.lap>=G.laps){c.fim=G.t;c.prog=G.total;const pr=[6000,3500,2000][c.pos-1]||1000;earn(pr);sfx.coin();$('big').textContent=c.pos+'º lugar!';setTimeout(()=>{$('big').textContent='';if(corrida===c)fimCorrida()},6000)}}
-   info.innerHTML=`<b>${c.pos||1}º</b> · Volta ${Math.min(G.lap+1,G.laps)}/${G.laps}<br>${fmt(G.t)}`},
+    c.pos=lugar(c);
+    if(G.lap>=G.laps)chega(c,[6000,3500,2000][(c.pos=1+c.cheg.size)-1]||1000)}
+   info.innerHTML=c.d?`<b>${c.pos||1}º</b> de ${outros.size+1} · ${fmt(G.t)}<br>${c.fim?'Chegou!':'Faltam '+Destino.dist(Destino.falta)+' · '+Destino.seta()}`:`<b>${c.pos||1}º</b> · Volta ${Math.min(G.lap+1,G.laps)}/${G.laps}<br>${fmt(G.t)}`},
   desenha(dt){
    if(!on)return;const t=performance.now(),atraso=tr?1500/tr.hz+40:150;acc+=dt;if(tr&&acc>=1/tr.hz){acc=0;manda()}
    for(const o of outros.values()){if(!o.m||!o.buf.length)continue;if(t-o.visto>12000){perde(o.id);continue}

@@ -61,7 +61,7 @@ function drawMap(){
  const c=mc,s=.62;c.clearRect(0,0,300,300);c.save();c.translate(150,150);c.rotate(P.h);
  const X=x=>-(x-P.x)*s,Z=z=>-(z-P.z)*s;
  c.strokeStyle='#596275';if(SC.on)SC.mapa(c,X,Z,s);else for(const v of ALL){c.lineWidth=halfW(v)*2*s;c.beginPath();c.moveTo(X(v),Z(-540));c.lineTo(X(v),Z(540));c.moveTo(X(-540),Z(v));c.lineTo(X(540),Z(v));c.stroke()}
- if(G.path){c.strokeStyle='#ffc21a';c.lineWidth=4;c.beginPath();G.path.p.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));c.closePath();c.stroke()
+ if(G.path){c.strokeStyle='#ffc21a';c.lineWidth=4;c.beginPath();G.path.p.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));if(!G.path.aberto)c.closePath();c.stroke()
   const a=pathAt(G.path,G.cp[G.ci]);c.fillStyle='#35d07f';c.beginPath();c.arc(X(a.x),Z(a.z),10,0,7);c.fill()}
  Rede.mapa(c,X,Z);
  c.fillStyle='#ff5a4f';for(const a of G.ai){c.beginPath();c.arc(X(a.x),Z(a.z),7,0,7);c.fill()}
